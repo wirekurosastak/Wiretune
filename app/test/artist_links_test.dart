@@ -1,6 +1,7 @@
 // Copyright (C) 2026 wirekurosastak. Licensed under the GNU AGPL v3 with the additional terms in NOTICE.md.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, ['Lil Durk']);
     expect(find.text(Localizer.get('ChooseArtist')), findsNothing);
+  });
+
+  testWidgets('the names can go while the mouse is over one, as a scrolled-away row does', (tester) async {
+    await show(tester, ['Future', 'Lil Durk']);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    // Over the end of "Lil Durk".
+    final names = tester.getRect(find.text('Future, Lil Durk', findRichText: true));
+    await mouse.addPointer(location: Offset(names.right - 4, names.center.dy));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('one artist is a plain link', (tester) async {

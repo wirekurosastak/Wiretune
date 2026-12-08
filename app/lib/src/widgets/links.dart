@@ -142,7 +142,10 @@ class _ArtistLinksState extends State<ArtistLinks> {
                 style: (_hovered ?? (active ? 0 : null)) == i ? lit : null,
                 recognizer: taps[i],
                 onEnter: (_) => setState(() => _hovered = i),
-                onExit: (_) => setState(() => _hovered = _hovered == i ? null : _hovered),
+                // Unlike a MouseRegion's, a span's exit also comes once the names are gone (a row scrolled away).
+                onExit: (_) {
+                  if (mounted) setState(() => _hovered = _hovered == i ? null : _hovered);
+                },
               ),
             ],
           ],
