@@ -647,33 +647,17 @@ class _Header extends StatelessWidget {
                 ),
                 if (!compact) ...[
                   const SizedBox(width: 14),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The wordmark fades into the section's colour towards its end.
-                      ShaderMask(
-                        blendMode: BlendMode.srcIn,
-                        shaderCallback: (rect) => LinearGradient(
-                          colors: [colors.textMain, colors.textMain, colors.hover],
-                          stops: const [0, 0.45, 1],
-                        ).createShader(rect),
-                        child: const Text(
-                          'WIRETUNE',
-                          style: TextStyle(fontSize: 17, letterSpacing: 3.2, fontWeight: FontWeight.w900, height: 1.1),
-                        ),
-                      ),
-                      AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 350),
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          letterSpacing: 1.9,
-                          fontWeight: FontWeight.w800,
-                          color: colors.accent,
-                        ),
-                        child: const Text('STREAMER & PLAYER'),
-                      ),
-                    ],
+                  // The wordmark fades into the section's colour towards its end.
+                  ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (rect) => LinearGradient(
+                      colors: [colors.textMain, colors.textMain, colors.hover],
+                      stops: const [0, 0.45, 1],
+                    ).createShader(rect),
+                    child: const Text(
+                      'WIRETUNE',
+                      style: TextStyle(fontSize: 17, letterSpacing: 3.2, fontWeight: FontWeight.w900, height: 1.1),
+                    ),
                   ),
                 ],
               ],
@@ -838,8 +822,12 @@ class _SearchFieldState extends State<_SearchField> {
             }
           },
           textInputAction: TextInputAction.search,
+          textAlignVertical: TextAlignVertical.center,
           style: TextStyle(fontSize: 14, color: colors.textMain),
           decoration: InputDecoration(
+            // Not dense, unlike the theme's fields: a dense outline is only as tall as the text and its padding, drawn at
+            // the top of the 40 px box, which put the field a little higher than the rest of the header.
+            isDense: false,
             hintText: withShortcut(context.tr('SearchPlaceholder'), 'Ctrl+F'),
             filled: true,
             fillColor: colors.palette.modal,

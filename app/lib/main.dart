@@ -233,7 +233,7 @@ Future<void> _prepareWindow(AppPlatform platform) async {
   await windowManager.ensureInitialized();
   await windowManager.waitUntilReadyToShow(
     WindowOptions(
-      title: 'Wiretune - Audiophile Streamer & Player',
+      title: 'Wiretune',
       minimumSize: const Size(720, 560),
       titleBarStyle: platform.hasCustomWindowFrame ? TitleBarStyle.hidden : TitleBarStyle.normal,
     ),

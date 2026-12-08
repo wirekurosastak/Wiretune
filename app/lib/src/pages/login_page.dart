@@ -164,11 +164,6 @@ class _LoginPageState extends State<LoginPage> {
                   style: TextStyle(fontSize: 30, letterSpacing: 5, fontWeight: FontWeight.w900),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'STREAMER & PLAYER',
-                style: TextStyle(fontSize: 10, letterSpacing: 2.4, fontWeight: FontWeight.w800, color: colors.accent),
-              ),
             ],
           ),
         ),
