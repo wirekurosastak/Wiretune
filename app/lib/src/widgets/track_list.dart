@@ -31,10 +31,10 @@ enum TrackTableKind {
   /// The library, and the favourites: cover, title, artist, album, length, released, added, BPM, quality, bitrate.
   tracks,
 
-  /// An album: track number, title, length, BPM, quality, bitrate; a heading over each disc of several.
+  /// An album: track number, title, artist, length, BPM, quality, bitrate; a heading over each disc of several.
   album,
 
-  /// An artist: cover, title, album, length, released, BPM, quality, bitrate.
+  /// An artist: cover, title, artist, album, length, released, BPM, quality, bitrate.
   artist,
 
   /// A playlist: cover, title, artist, album, length, released, the place in the playlist, BPM, quality, bitrate; its menu
@@ -108,7 +108,6 @@ class _Columns {
   final double width;
 
   bool get leadIsNumber => kind == TrackTableKind.album;
-  bool get showArtist => kind != TrackTableKind.album && kind != TrackTableKind.artist;
   bool get showAlbum => kind != TrackTableKind.album && width >= 560;
   bool get showReleased =>
       (kind == TrackTableKind.tracks || kind == TrackTableKind.artist || kind == TrackTableKind.playlist) &&
@@ -134,8 +133,7 @@ class _Columns {
   int get hashCode => Object.hash(kind, showAlbum, showReleased, showAdded, showPlays, showQuality, showBpm);
 
   int get titleFlex {
-    if (!showArtist && !showAlbum) return 8; // an album's table shows neither
-    if (!showArtist || !showAlbum) return 7;
+    if (!showAlbum) return 7;
     return 6;
   }
 
@@ -446,7 +444,7 @@ class _ColumnHeaders extends StatelessWidget {
           if (reorderable) const SizedBox(width: _Columns.handleWidth),
           cell(columns.leadIsNumber ? '#' : '', null, width: columns.leadIsNumber ? 48 : 56),
           cell(context.tr('ColTitle'), TrackSortField.title, flex: columns.titleFlex),
-          if (columns.showArtist) cell(context.tr('ColArtist'), TrackSortField.artist, flex: columns.artistFlex),
+          cell(context.tr('ColArtist'), TrackSortField.artist, flex: columns.artistFlex),
           if (columns.showAlbum) cell(context.tr('ColAlbum'), TrackSortField.album, flex: columns.albumFlex),
           cell(context.tr('ColLength'), TrackSortField.length, width: widths.length),
           if (columns.showReleased) cell(context.tr('ColReleased'), TrackSortField.released, width: widths.released),
@@ -571,22 +569,21 @@ class _TableRowState extends State<_TableRow> {
                       ],
                     ),
                   ),
-                  if (state._columns.showArtist)
-                    Expanded(
-                      flex: state._columns.artistFlex,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: ArtistLinks(
-                            track.artistNames,
-                            hoverColor: colors.accent,
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.textMuted),
-                            onOpen: vm.openArtistByName,
-                          ),
+                  Expanded(
+                    flex: state._columns.artistFlex,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ArtistLinks(
+                          track.artistNames,
+                          hoverColor: colors.accent,
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.textMuted),
+                          onOpen: vm.openArtistByName,
                         ),
                       ),
                     ),
+                  ),
                   if (state._columns.showAlbum)
                     Expanded(
                       flex: state._columns.albumFlex,
