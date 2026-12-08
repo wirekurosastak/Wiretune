@@ -39,6 +39,19 @@ void main() {
     expect(Localizer.format('TrackCount', [3]), '3 tracks');
   });
 
+  test("a count groups its thousands the language's way", () {
+    expect(
+      [
+        for (final n in [7, 999, 1000, 11687, 1234567]) Localizer.formatCount(n),
+      ],
+      ['7', '999', '1,000', '11,687', '1,234,567'],
+    );
+    Localizer.instance.setLanguage('de');
+    expect(Localizer.formatCount(11687), '11.687');
+    Localizer.instance.setLanguage('hu');
+    expect(Localizer.formatCount(11687), '11\u00a0687');
+  });
+
   test('an unknown key shows up bracketed, and the language follows setLanguage', () {
     expect(Localizer.get('NoSuchKey'), '[NoSuchKey]');
     Localizer.instance.setLanguage('de');

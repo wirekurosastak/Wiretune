@@ -9,6 +9,7 @@ class ListeningSummary {
   const ListeningSummary._({
     required this.listened,
     required this.plays,
+    required this.artistCount,
     required this.tracks,
     required this.artists,
     required this.albums,
@@ -20,6 +21,9 @@ class ListeningSummary {
 
   final Duration listened;
   final int plays;
+
+  /// How many artists were played, by the first artist each track credits.
+  final int artistCount;
   final List<({Track track, int plays})> tracks;
 
   /// By the first artist each track credits.
@@ -60,6 +64,7 @@ class ListeningSummary {
     return ListeningSummary._(
       listened: listened,
       plays: plays,
+      artistCount: artists.length,
       tracks: [
         for (final entry in top({
           for (final MapEntry(:key, :value) in counts.entries)

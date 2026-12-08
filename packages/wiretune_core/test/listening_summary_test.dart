@@ -27,6 +27,7 @@ void main() {
     expect(summary.listened, const Duration(minutes: 18));
     expect(summary.tracks.map((t) => (t.track.id, t.plays)), [('a1', 3), ('b1', 2), ('a2', 1)]);
     expect(summary.artists, [(name: 'The Roots', plays: 4), (name: 'Norah Jones', plays: 2)]);
+    expect(summary.artistCount, 2, reason: 'a guest is not counted, as in the top artists');
     expect(summary.albums.map((a) => a.plays), [4, 2]);
     expect(summary.albums.first.albumId, a1.albumId);
     expect(summary.genres, [
