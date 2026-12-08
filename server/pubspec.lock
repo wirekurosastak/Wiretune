@@ -463,7 +463,7 @@ packages:
       path: "../packages/wiretune_core"
       relative: true
     source: path
-    version: "1.4.2026+4"
+    version: "1.5.2026+5"
   yaml:
     dependency: transitive
     description:
