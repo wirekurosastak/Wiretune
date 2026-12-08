@@ -307,19 +307,29 @@ class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
 /// bottom right, Cancel first. No close button: Cancel, Back or a tap beside it closes it. A TV remote's focus starts in
 /// it.
 class AppDialog extends StatelessWidget {
-  const AppDialog({super.key, required this.title, this.subtitle, required this.content, required this.actions});
+  const AppDialog({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.content,
+    required this.actions,
+    this.maxWidth = 440,
+  });
 
   final String title;
   final String? subtitle;
   final Widget content;
   final List<Widget> actions;
 
+  /// How wide it may be: wider for one that shows pictures side by side (the listening summary's albums).
+  final double maxWidth;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
           child: FocusScope(

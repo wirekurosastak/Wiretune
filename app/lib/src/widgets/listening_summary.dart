@@ -90,6 +90,7 @@ Future<void> showListeningSummary(BuildContext context) async {
     context: context,
     builder: (dialog) => AppDialog(
       title: dialog.tr('ListeningSummary'),
+      maxWidth: 560,
       content: DialogScroll(maxHeight: 560, child: ListeningSummaryView(close: () => Navigator.pop(dialog))),
       actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(dialog.tr('Close')))],
     ),
@@ -235,49 +236,8 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
     if (summary.isEmpty) {
       return Text(context.tr('SummaryNone'), style: TextStyle(fontSize: 13, color: colors.textMuted));
     }
-    TextStyle big = TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: colors.accent);
-    Widget section(String label) => SectionLabel(label, padding: const EdgeInsets.fromLTRB(0, 18, 0, 6));
-    Widget row({
-      required Widget picture,
-      required String title,
-      String? subtitle,
-      required int plays,
-      VoidCallback? onTap,
-    }) => InkWell(
-      borderRadius: BorderRadius.circular(Radii.medium),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            picture,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textMain),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: colors.textMuted),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(context.trf('SummaryPlays', [plays]), style: TextStyle(fontSize: 12.5, color: colors.textMuted)),
-          ],
-        ),
-      ),
-    );
+    final phone = PhoneChrome.isPhone(context);
+    Widget section(String label) => SectionLabel(label, padding: const EdgeInsets.fromLTRB(0, 22, 0, 6));
     void open(VoidCallback action) {
       widget.close();
       action();
@@ -285,28 +245,35 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
 
     // Back from a page opened here returns to the summary.
     void back() => vm.wantsListeningSummary = true;
+    final top = summary.artists.first;
     final topTracks = [for (final entry in summary.tracks) entry.track];
+    final albums = [
+      for (final (:albumId, :plays) in summary.albums)
+        if (vm.library.getAlbum(albumId) case final album?) (album: album, plays: plays),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          spacing: 28,
-          runSpacing: 8,
+        Row(
           children: [
-            Text(context.trf('SummaryMinutes', [summary.listened.inMinutes]), style: big),
-            Text(context.trf('SummaryPlays', [summary.plays]), style: big),
+            Expanded(child: _Figure(summary.listened.inMinutes, 'SummaryMinutesLabel')),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure(summary.plays, 'SummaryPlaysLabel')),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure(summary.artistCount, 'SummaryArtistsLabel')),
           ],
         ),
         if (since != null)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 8),
             child: Text(context.trf('SummarySince', [since]), style: TextStyle(fontSize: 12, color: colors.textMuted)),
           ),
         section(context.tr('SummaryTopArtists')),
-        for (final (:name, :plays) in summary.artists)
-          row(
+        for (final (i, (:name, :plays)) in summary.artists.indexed)
+          _RankedRow(
+            rank: i + 1,
             picture: CoverImage(
               path: vm.library.getArtistByName(name)?.picturePath,
               size: 40,
@@ -315,21 +282,21 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
             ),
             title: name,
             plays: plays,
+            share: plays / top.plays,
             onTap: () => open(() => vm.openArtistByName(name, reopen: back)),
           ),
-        section(context.tr('SummaryTopAlbums')),
-        for (final (:albumId, :plays) in summary.albums)
-          if (vm.library.getAlbum(albumId) case final album?)
-            row(
-              picture: CoverImage(path: album.coverArtPath, size: 40, placeholderIcon: Icons.album),
-              title: album.title,
-              subtitle: album.artist,
-              plays: plays,
-              onTap: () => open(() => vm.openAlbum(album, reopen: back)),
-            ),
+        if (albums.isNotEmpty) ...[
+          section(context.tr('SummaryTopAlbums')),
+          _AlbumShelf(
+            albums: albums,
+            perRow: phone ? 3 : 5,
+            onOpen: (album) => open(() => vm.openAlbum(album, reopen: back)),
+          ),
+        ],
         section(context.tr('SummaryTopTracks')),
-        for (final (:track, :plays) in summary.tracks)
-          row(
+        for (final (i, (:track, :plays)) in summary.tracks.indexed)
+          _RankedRow(
+            rank: i + 1,
             picture: CoverImage(path: track.coverArtPath, size: 40, placeholderIcon: Icons.music_note),
             title: track.title,
             subtitle: track.artist,
@@ -348,6 +315,201 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// One of the summary's figures: the number, large, and what it counts under it.
+class _Figure extends StatelessWidget {
+  const _Figure(this.value, this.label);
+
+  final int value;
+
+  /// The key of the word under it, which has a singular form.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: colors.surface1,
+        borderRadius: BorderRadius.circular(Radii.medium),
+        border: Border.all(color: colors.glassBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A large number shrinks to fit rather than break.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Localizer.formatCount(value),
+              maxLines: 1,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: colors.textMain),
+            ),
+          ),
+          Text(
+            context.trf(label, [value]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: colors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of a top list: its place, its picture, its name (and whose it is), its plays; an artist's also a bar of its
+/// plays against the top artist's.
+class _RankedRow extends StatelessWidget {
+  const _RankedRow({
+    required this.rank,
+    required this.picture,
+    required this.title,
+    this.subtitle,
+    required this.plays,
+    this.share,
+    required this.onTap,
+  });
+
+  final int rank;
+  final Widget picture;
+  final String title;
+  final String? subtitle;
+  final int plays;
+
+  /// The plays against the top artist's, 0 to 1; null for no bar.
+  final double? share;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      borderRadius: BorderRadius.circular(Radii.medium),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              child: Text(
+                '$rank',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: rank == 1 ? colors.accent : colors.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            picture,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textMain),
+                  ),
+                  if (subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+                    ),
+                  if (share case final share?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: FractionallySizedBox(
+                        widthFactor: share.clamp(0.02, 1.0),
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: colors.accent.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(context.trf('SummaryPlays', [plays]), style: TextStyle(fontSize: 12.5, color: colors.textMuted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The top albums as covers side by side, [perRow] to a row, each with its title and plays under it.
+class _AlbumShelf extends StatelessWidget {
+  const _AlbumShelf({required this.albums, required this.perRow, required this.onOpen});
+
+  final List<({Album album, int plays})> albums;
+  final int perRow;
+  final void Function(Album album) onOpen;
+
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    Widget tile(Album album, int plays) => InkWell(
+      borderRadius: BorderRadius.circular(Radii.small),
+      onTap: () => onOpen(album),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: CoverImage(path: album.coverArtPath, decodeWidth: 256, placeholderIcon: Icons.album),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            album.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: colors.textMain),
+          ),
+          Text(
+            context.trf('SummaryPlays', [plays]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: colors.textMuted),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        for (var start = 0; start < albums.length; start += perRow)
+          Padding(
+            padding: EdgeInsets.only(top: start == 0 ? 0 : 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = start; i < start + perRow; i++) ...[
+                  if (i > start) const SizedBox(width: _gap),
+                  // An empty place keeps the covers of a short last row as large as the others.
+                  Expanded(child: i < albums.length ? tile(albums[i].album, albums[i].plays) : const SizedBox()),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }

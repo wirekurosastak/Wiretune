@@ -68,6 +68,22 @@ class Localizer {
   }
 
   /// "1 h 5 min" for a duration of an hour or more, "4 min 30 s" below that.
+  /// [value] with its thousands grouped the language's way: 11,687 in English, 11.687 in German, 11 687 in Hungarian.
+  static String formatCount(int value) {
+    final separator = switch (instance._language) {
+      english => ',',
+      german => '.',
+      _ => '\u00a0',
+    };
+    final digits = value.abs().toString();
+    final grouped = StringBuffer(value < 0 ? '-' : '');
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(separator);
+      grouped.write(digits[i]);
+    }
+    return grouped.toString();
+  }
+
   static String formatTotalDuration(Duration duration) => duration.inHours >= 1
       ? format('DurationHoursMinutes', [duration.inHours, duration.inMinutes % 60])
       : format('DurationMinutesSeconds', [duration.inMinutes % 60, duration.inSeconds % 60]);

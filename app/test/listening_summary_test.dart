@@ -48,7 +48,15 @@ void main() {
     await openSummary(tester);
 
     expect(find.text(Localizer.get('SummaryThisYear')), findsNothing, reason: 'no play log without a server');
-    expect(find.text(Localizer.format('SummaryPlays', [3])), findsOneWidget, reason: 'the hidden plays left out');
+    final plays = find.ancestor(
+      of: find.text(Localizer.format('SummaryPlaysLabel', [3])),
+      matching: find.byType(Column),
+    );
+    expect(
+      find.descendant(of: plays.first, matching: find.text('3')),
+      findsOneWidget,
+      reason: 'the hidden plays left out',
+    );
     expect(find.text('Secret'), findsNothing);
     final miles = tester.getTopLeft(find.text('Miles Davis').first).dy;
     expect(miles, lessThan(tester.getTopLeft(find.text('John Coltrane').first).dy), reason: 'played more');
