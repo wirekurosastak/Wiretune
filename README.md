@@ -83,6 +83,8 @@ In the player, connect to the server and create the first account with the setup
 
 ## Documentation
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/wirekurosastak/wiretune?utm_source=readme&utm_medium=badge)
+
 | To | Read |
 |---|---|
 | Build the server and the players | [Building](docs/building.md) |
