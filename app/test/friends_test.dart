@@ -22,6 +22,23 @@ void main() {
     AppPlatform.forTesting();
   });
 
+  test("what went wrong loading the friends is said as the server said it, not as the code that waited", () async {
+    final library = createLibrary();
+    library.initialize();
+    final session = await signedInSession(
+      library,
+      respond: (request) => request.url.path == '/api/accounts' || request.url.path == '/api/me/blocks'
+          ? http.Response(jsonEncode({'error': 'The server is busy.'}), 503)
+          : null,
+    );
+    final vm = createMainViewModel(library, null, session);
+    addTearDown(vm.dispose);
+    await vm.friends.loadFriends();
+    expect(vm.friends.friendsError, contains('The server is busy.'));
+    expect(vm.friends.friendsError, isNot(contains('ParallelWaitError')));
+    await pumpEventQueue();
+  });
+
   testWidgets('the bell shows what friends recommended; a menu recommends to them, with an Undo', (tester) async {
     final requests = <String>[];
     final sent = <Object?>[];

@@ -160,10 +160,10 @@ class FriendsViewModel extends ChangeNotifier {
   /// The other accounts, the people music can be recommended to (but the ones this account blocked). Throws when the
   /// server can't be reached. A server from before blocking (it has no list of them) blocks none.
   Future<List<AccountInfo>> otherAccounts() async {
-    final (others, blocked) = await (
-      recommendations.otherAccounts(),
-      _session.getBlocked().catchError((Object _) => const <AccountInfo>[]),
-    ).wait;
+    // One after the other: together (a record's wait), what went wrong would reach the user wrapped in a
+    // ParallelWaitError.
+    final others = await recommendations.otherAccounts();
+    final blocked = await _session.getBlocked().catchError((Object _) => const <AccountInfo>[]);
     final ids = {for (final account in blocked) account.id};
     return [
       for (final account in others)
@@ -184,7 +184,8 @@ class FriendsViewModel extends ChangeNotifier {
   Future<void> loadFriends() async {
     if (!isAvailable) return;
     try {
-      final (others, blockedAccounts) = await (recommendations.otherAccounts(), _session.getBlocked()).wait;
+      final others = await recommendations.otherAccounts();
+      final blockedAccounts = await _session.getBlocked();
       friends = others;
       blocked = {for (final account in blockedAccounts) account.id};
       friendsError = '';
