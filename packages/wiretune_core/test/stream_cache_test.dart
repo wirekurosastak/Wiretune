@@ -251,6 +251,31 @@ void main() {
     expect(served, 0);
   });
 
+  test('a track heard in a lower quality is cached as its file, which then plays; not so on mobile data', () async {
+    final song = TestSupport.makeServerTrack('s1', 'Naima')
+      ..streamUrl = 'http://127.0.0.1:${server.port}/api/stream/s1'
+      ..fileSizeBytes = track.length;
+    final original = WiretuneAudioEngine.cacheKey(song, null);
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)..setStreamCache(cache);
+    await engine.setStreamingQuality(StreamingQuality.dataSaver);
+
+    engine.cachesOriginals = false; // on mobile data
+    await engine.playTrack(song);
+    driver.simulateTrackEnded();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(cache.has(original, 'flac'), isFalse);
+
+    engine.cachesOriginals = true;
+    await engine.playTrack(song);
+    expect(engine.playingFormat?.codec, 'OPUS', reason: 'heard in the quality chosen');
+    driver.simulateTrackEnded();
+    await until(() => cache.has(original, 'flac'));
+    await engine.playTrack(song);
+    expect(engine.playingFormat, song.format);
+    expect(File(driver.lastSource!).readAsBytesSync(), track);
+  });
+
   test('a server track streams through the cache under its file and its quality', () {
     final track = TestSupport.makeServerTrack('s1', 'Naima')
       ..fileSizeBytes = 1234

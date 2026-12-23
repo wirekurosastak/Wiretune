@@ -48,8 +48,10 @@ void main() {
     expect(vm.asksMobileQuality, isFalse, reason: 'on Wi-Fi');
     expect(vm.audioEngine.streamingQuality, StreamingQuality.high);
 
+    expect(vm.audioEngine.cachesOriginals, isTrue);
     network.add(Network.mobile);
     await pumpEventQueue();
+    expect(vm.audioEngine.cachesOriginals, isFalse, reason: 'the file is more than the quality chosen there');
     expect(vm.asksMobileQuality, isTrue);
     expect(vm.audioEngine.streamingQuality, StreamingQuality.high, reason: "the Wi-Fi one until it's answered");
 

@@ -120,6 +120,9 @@ class WiretuneAudioEngine {
   /// Offline mode: a track plays from the [StreamCache] in whatever quality it was kept.
   bool isOffline = false;
 
+  /// Whether a track heard in a lower quality is cached as the file it is: everywhere but on mobile data.
+  bool cachesOriginals = true;
+
   /// The chosen volume normalization; bit-perfect output skips it.
   VolumeNormalization get normalization => _normalization;
   AudioOutputDevice? get currentDevice => _currentDevice;
@@ -247,16 +250,16 @@ class WiretuneAudioEngine {
       ? _currentTrack?.format
       : AudioFormat(codec: 'OPUS', sampleRate: 48000, isLossless: false, bitrateKbps: _playingAs!.kbps);
 
-  /// The quality [track] is converted to ([isConverted]); null for its file as it is.
+  /// The quality [track] is converted to ([isConverted]); null for its file as it is, also when the cache has that.
   StreamingQuality? _converted(Track track) {
-    if (_isBitPerfect || !streams(track)) return null;
+    if (_isBitPerfect || !streams(track) || _isKept(track, null)) return null;
     final kbps = _streamingQuality.kbps;
     final asked = kbps > 0 && _serverConverts && (track.format.isLossless || track.format.bitrateKbps > kbps)
         ? _streamingQuality
         : null;
     if (!isOffline) return asked;
-    final others = StreamingQuality.values.map((quality) => quality.kbps == 0 ? null : quality);
-    return [asked, ...others].firstWhere((quality) => _isKept(track, quality), orElse: () => asked);
+    final conversions = StreamingQuality.values.where((quality) => quality.kbps > 0);
+    return [asked, ...conversions].firstWhere((quality) => _isKept(track, quality), orElse: () => asked);
   }
 
   bool _isKept(Track track, StreamingQuality? converted) =>
@@ -358,11 +361,16 @@ class WiretuneAudioEngine {
     await _driver.setNext(source);
   }
 
-  /// [track] played to its end: the cache fills in what jumps in it skipped, and keeps it.
+  /// [track] played to its end: the cache fills in what jumps in it skipped, and keeps it; or the file itself, for one
+  /// heard in a lower quality ([cachesOriginals]).
   void _finishCaching(Track? track) {
     final cache = _streamCache;
     if (track == null || cache == null || !streams(track)) return;
-    unawaited(cache.finish(cacheKey(track, _playingAs), _cacheExtension(track, _playingAs)));
+    if (_playingAs != null && cachesOriginals) {
+      unawaited(cache.fetch(_resolveSource(track, null)!));
+    } else {
+      unawaited(cache.finish(cacheKey(track, _playingAs), _cacheExtension(track, _playingAs)));
+    }
   }
 
   void _onAdvanced() {

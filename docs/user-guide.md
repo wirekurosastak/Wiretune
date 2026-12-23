@@ -109,8 +109,9 @@ music, with their pictures, and stops looking for the server. A phone with neith
 once it's connected. What you play while the server is out of reach is counted when it's back.
 
 Phones and computers also cache the server tracks they play, each once all of it has arrived (usually a moment after
-it starts), and play them from the [cache](#where-things-are) next time. It holds up to 2 GB; the tracks played longest
-ago go first.
+it starts), and play them from the [cache](#where-things-are) next time. A track heard to its end in a lower
+[streaming quality](audio.md#streaming-quality) is cached in its original quality, except on mobile data. The cache
+holds up to 2 GB; the tracks played longest ago go first.
 
 ## Friends
 

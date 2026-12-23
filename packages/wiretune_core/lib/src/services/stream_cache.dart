@@ -129,6 +129,17 @@ class StreamCache {
     }
   }
 
+  /// Fetches the whole track at [address], the relay's ([sourceFor]), which keeps it.
+  Future<void> fetch(String address) async {
+    if (_server == null) return;
+    try {
+      final answer = await _client.send(http.Request('GET', Uri.parse(address)));
+      await answer.stream.drain<void>();
+    } catch (e) {
+      WiretuneLog.info('StreamCache', "A track couldn't be fetched into the cache: ${e.runtimeType}");
+    }
+  }
+
   Future<void> close() async {
     await _server?.close(force: true);
     _server = null;

@@ -1031,6 +1031,7 @@ class MainViewModel extends ChangeNotifier {
     }
     final mobile = network == Network.mobile;
     downloadService.isOnMobileData = mobile;
+    audioEngine.cachesOriginals = !mobile;
     if (mobile && !_mobileQualityChosen && session.usesServer && !session.isOfflineMode) asksMobileQuality = true;
     _applyStreamingQuality();
   }

@@ -125,9 +125,9 @@ const Map<String, (String, String, String)> allStrings = {
   'EqualizerVocal': ('Ének', 'Vocal', 'Gesang'),
   'SettingsStreamingQuality': ('Stream minősége', 'Streaming quality', 'Streaming-Qualität'),
   'SettingsStreamingQualityHint': (
-    'Lassú kapcsolaton a szerver kisebb adatra alakítja a zenét. A következő zeneszámtól érvényes. A letöltések és a bit-perfect az eredeti marad. A szerveren ffmpeg kell hozzá.',
-    'On a slow connection the server converts music to use less data, from the next track on. Downloads and bit-perfect stay original. Needs ffmpeg on the server.',
-    'Bei langsamer Verbindung wandelt der Server die Musik um, damit sie weniger Daten braucht, ab dem nächsten Titel. Downloads und Bit-Perfect bleiben im Original. Der Server braucht dafür ffmpeg.',
+    'Lassú kapcsolaton a szerver kisebb adatra alakítja a zenét. A következő zeneszámtól érvényes. A letöltések, a gyorsítótárazott eredetik és a bit-perfect az eredeti marad. A szerveren ffmpeg kell hozzá.',
+    'On a slow connection the server converts music to use less data, from the next track on. Downloads, cached originals and bit-perfect stay original. Needs ffmpeg on the server.',
+    'Bei langsamer Verbindung wandelt der Server die Musik um, damit sie weniger Daten braucht, ab dem nächsten Titel. Downloads, zwischengespeicherte Originale und Bit-Perfect bleiben im Original. Der Server braucht dafür ffmpeg.',
   ),
   'StreamingNoConversion': (
     'Ezen a szerveren nincs ffmpeg: a fájlokat eredetiben küldi.',
