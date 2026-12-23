@@ -29,6 +29,9 @@ class FakeServer {
   /// The next stream sends half of the file, and the rest when this completes.
   Completer<void>? holdHalfway;
 
+  /// How many answers without the file ("not found") were read to their end, which frees their connection.
+  int refusalsRead = 0;
+
   /// The cover route answers with an error.
   bool coversFail = false;
 
@@ -63,7 +66,14 @@ class FakeServer {
       streamRequests.add(request);
       if (request.headers['Authorization'] != 'Bearer sign-in-token') return http.StreamedResponse(Stream.empty(), 401);
       final entry = tracks[Uri.decodeComponent(path.substring('/api/stream/'.length))];
-      if (entry == null) return http.StreamedResponse(Stream.empty(), 404);
+      if (entry == null) {
+        Stream<List<int>> body() async* {
+          yield utf8.encode('{"error":"Not found."}');
+          refusalsRead++;
+        }
+
+        return http.StreamedResponse(body(), 404);
+      }
       final bytes = entry.$2;
       final range = RegExp(r'^bytes=(\d+)-$').firstMatch(request.headers['Range'] ?? '');
       final start = range == null ? 0 : int.parse(range.group(1)!);
@@ -559,6 +569,7 @@ void main() {
     await settle();
     Iterable<http.BaseRequest> asksForT2() => server.streamRequests.where((r) => r.url.path.endsWith('/t2'));
     expect(asksForT2(), hasLength(1));
+    expect(server.refusalsRead, 1);
     expect(downloads.stateOf(library.getTrack('t2')!), DownloadState.queued);
 
     // It is back, and the library is refreshed: asked for once more, and fetched.

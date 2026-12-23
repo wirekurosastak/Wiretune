@@ -629,6 +629,10 @@ class DownloadService {
 
     final response = await _http.send(request).timeout(_idleTimeout);
     final status = response.statusCode;
+    if (status != 200 && status != 206) {
+      // Not the file: read to its end, or the connection stays open.
+      unawaited(response.stream.drain<void>().catchError((Object _) {}));
+    }
     if (status == 401 || status == 403) throw const _Refused();
     if (status == 404 || status == 410) throw const _Gone();
     if (status == 416) {
