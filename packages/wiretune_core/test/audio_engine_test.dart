@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:wiretune_core/wiretune_core.dart';
 
@@ -316,6 +318,23 @@ void main() {
     await engine.playTrack(TestSupport.makeTrack('l', 'Local'));
     expect(driver.lastSource, '/music/l.flac');
     expect(asked, 1); // only server tracks need a token
+  });
+
+  test('a track the cache has kept starts without asking the server for a token', () async {
+    final folder = Directory.systemTemp.createTempSync('wiretune_engine_cache_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final kept = TestSupport.makeServerTrack('s', 'Kept');
+    final file = File(p.join(folder.path, '${WiretuneAudioEngine.cacheKey(kept, null)}.flac'))
+      ..writeAsBytesSync([1, 2, 3]);
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)
+      ..setStreamCache(StreamCache(folder.path, workDirectory: p.join(folder.path, 'work')))
+      // A server out of reach answers only once the request has timed out.
+      ..setStreamTokenProvider(() => Completer<String?>().future);
+    await engine.playTrack(kept).timeout(const Duration(seconds: 2));
+    expect(driver.lastSource, file.path);
+    await engine.setNextTrack(kept).timeout(const Duration(seconds: 2));
+    expect(driver.nextSource, file.path);
   });
 
   test('a server track that plays to its end, alone or into the next, is handed to the cache to keep', () async {

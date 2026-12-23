@@ -294,8 +294,9 @@ class WiretuneAudioEngine {
     _currentTrack = track;
     trackChanged.emit(track);
 
-    // A downloaded copy needs no token, and must not wait for a server that may be out of reach.
-    if (_streamTokenProvider != null && streams(track)) {
+    // A downloaded copy or a track the cache has kept needs no token, and must not wait for a server that may be out of
+    // reach.
+    if (_streamTokenProvider != null && fetches(track)) {
       await _refreshStreamToken();
       if (request != _request || _disposed) return;
     }
@@ -324,7 +325,7 @@ class WiretuneAudioEngine {
 
   Future<void> _offerNext() async {
     final track = _nextTrack;
-    if (track != null && _streamTokenProvider != null && streams(track)) {
+    if (track != null && _streamTokenProvider != null && fetches(track)) {
       await _refreshStreamToken();
       if (_disposed || !identical(track, _nextTrack)) return;
     }
