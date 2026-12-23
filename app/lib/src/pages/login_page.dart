@@ -159,9 +159,13 @@ class _LoginPageState extends State<LoginPage> {
                   colors: [colors.textMain, colors.hover, colors.accent],
                   stops: const [0.3, 0.75, 1],
                 ).createShader(rect),
-                child: const Text(
-                  'WIRETUNE',
-                  style: TextStyle(fontSize: FontSizes.phonePage, letterSpacing: 5, fontWeight: FontWeight.w900),
+                // On one line with any font: smaller where it doesn't fit.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'WIRETUNE',
+                    style: TextStyle(fontSize: FontSizes.phonePage, letterSpacing: 5, fontWeight: FontWeight.w900),
+                  ),
                 ),
               ),
             ],
@@ -279,22 +283,19 @@ class _LoginPageState extends State<LoginPage> {
       Row(
         children: [
           Expanded(
-            child: SizedBox(
-              height: 46,
-              child: TextField(
-                controller: _url,
-                focusNode: _urlFocus,
-                keyboardType: TextInputType.url,
-                autofocus: !server.isServerReachable,
-                decoration: const InputDecoration(hintText: 'http://192.168.1.10:5200'),
-                onSubmitted: (_) => _connect(),
-              ),
+            child: TextField(
+              controller: _url,
+              focusNode: _urlFocus,
+              keyboardType: TextInputType.url,
+              autofocus: !server.isServerReachable,
+              decoration: const InputDecoration(hintText: 'http://192.168.1.10:5200', constraints: _fieldSize),
+              onSubmitted: (_) => _connect(),
             ),
           ),
           const SizedBox(width: Gaps.small),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 46),
+              minimumSize: Size(0, _fieldSize.minHeight),
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: server.isConnecting ? null : _connect,
@@ -366,16 +367,23 @@ class _LoginPageState extends State<LoginPage> {
       ),
       if (!setup) ...[
         const SizedBox(height: Gaps.tiny),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(
-            context.tr('StaySignedIn'),
-            style: TextStyle(fontSize: FontSizes.small, color: colors.textMain),
+        // The box itself stands under the fields' edge, not the room round it: the whole row takes the tap.
+        CheckboxTheme(
+          data: CheckboxTheme.of(
+            context,
+          ).copyWith(visualDensity: const VisualDensity(horizontal: VisualDensity.minimumDensity)),
+          child: CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            horizontalTitleGap: Gaps.small,
+            title: Text(
+              context.tr('StaySignedIn'),
+              style: TextStyle(fontSize: FontSizes.small, color: colors.textMain),
+            ),
+            value: server.stayLoggedIn,
+            onChanged: (v) => setState(() => server.stayLoggedIn = v ?? true),
           ),
-          value: server.stayLoggedIn,
-          onChanged: (v) => setState(() => server.stayLoggedIn = v ?? true),
         ),
       ],
       const SizedBox(height: Gaps.small),
@@ -448,17 +456,17 @@ class _LoginPageState extends State<LoginPage> {
     String? autofill,
     VoidCallback? onSubmitted,
     FocusNode? focusNode,
-  }) => SizedBox(
-    height: 46,
-    child: TextField(
-      controller: controller,
-      focusNode: focusNode,
-      obscureText: obscure,
-      obscuringCharacter: '•',
-      textCapitalization: capitalize ? TextCapitalization.characters : TextCapitalization.none,
-      autofillHints: autofill == null ? null : [autofill],
-      decoration: InputDecoration(hintText: hint),
-      onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
-    ),
+  }) => TextField(
+    controller: controller,
+    focusNode: focusNode,
+    obscureText: obscure,
+    obscuringCharacter: '•',
+    textCapitalization: capitalize ? TextCapitalization.characters : TextCapitalization.none,
+    autofillHints: autofill == null ? null : [autofill],
+    decoration: InputDecoration(hintText: hint, constraints: _fieldSize),
+    onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
   );
+
+  /// The fields are as tall as the buttons beside and under them, or taller with a large font.
+  static const BoxConstraints _fieldSize = BoxConstraints(minHeight: 48);
 }

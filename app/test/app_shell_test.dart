@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wiretune/src/pages/login_page.dart';
 import 'package:wiretune/src/layouts/phone_layout.dart';
 import 'package:wiretune/src/layouts/wide/sidebar.dart';
 import 'package:wiretune/src/layouts/wide_layout.dart';
@@ -657,6 +658,25 @@ void main() {
     await settle(tester);
     expect(vm.tileSize.value, greaterThan(start));
     expect(vm.tileSize.value, lessThanOrEqualTo(MainViewModel.tileSizeMax));
+  });
+
+  testWidgets('on the sign-in page a large font is cut nowhere, and the name stays on one line', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final vm = await pumpApp(tester, const Size(360, 640));
+    vm.showLoginScreen();
+    await settle(tester);
+
+    final page = find.byType(LoginPage);
+    final fields = find.descendant(of: page, matching: find.byType(EditableText));
+    expect(fields, findsNWidgets(3)); // the server's address, the name and the password
+    for (final field in tester.stateList<EditableTextState>(fields)) {
+      final text = field.renderEditable;
+      expect(text.size.height, greaterThanOrEqualTo(text.preferredLineHeight));
+    }
+    final name = tester.renderObject<RenderParagraph>(find.descendant(of: page, matching: find.text('WIRETUNE')));
+    final letters = name.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 8));
+    expect({for (final box in letters) box.top}, hasLength(1));
   });
 
   testWidgets('the sign-in page covers the app while it is active, and closes cleanly signed in or out', (
