@@ -20,6 +20,7 @@ import 'package:wiretune/src/pages/library_pages.dart';
 import 'package:wiretune/src/pages/now_playing_page.dart';
 import 'package:wiretune/src/pages/queue_panel.dart';
 import 'package:wiretune/src/pages/section_page.dart';
+import 'package:wiretune/src/pages/settings/settings_parts.dart';
 import 'package:wiretune/src/platform.dart';
 import 'package:wiretune/src/theme/app_theme.dart';
 import 'package:wiretune/src/theme/palette.dart';
@@ -1839,9 +1840,7 @@ void main() {
     final theme = find.text(Localizer.get('ThemeAiry'));
     expect(find.text(Localizer.get('AccountAndConnection')), findsOneWidget);
     // Each title's chevron at its right end.
-    Rect titleOf(Finder text) => tester.getRect(
-      find.ancestor(of: text, matching: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_CardTitle')),
-    );
+    Rect titleOf(Finder text) => tester.getRect(find.ancestor(of: text, matching: find.byType(CardTitle)));
     final chevron = find.descendant(
       of: find.ancestor(of: appearance, matching: find.byType(InkWell)).first,
       matching: find.byIcon(Icons.expand_more_rounded),
