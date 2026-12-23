@@ -24,6 +24,7 @@ import 'friends.dart';
 import 'links.dart';
 import 'page_parts.dart';
 import 'player_controls.dart';
+import 'tv_focus.dart';
 
 /// Which list a track table shows; each has its own columns, as far as the width allows. Every row ends in the
 /// favourite and a menu with the rest.
@@ -521,136 +522,140 @@ class _TableRowState extends State<_TableRow> {
                 ? colors.accent.withValues(alpha: 0.12)
                 : (_hover ? colors.surface1 : colors.surface1.withValues(alpha: 0)),
           ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: radius,
-              onTap: () => onPlay(track),
-              onSecondaryTapUp: (details) => showTrackContextMenu(context, details.globalPosition, track, kind),
-              child: Row(
-                children: [
-                  if (state.widget.onReorder != null)
-                    ReorderableDragStartListener(
-                      index: widget.index,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.grab,
-                        child: SizedBox(
-                          width: _Columns.handleWidth,
-                          height: TrackSliver.tableRowHeight,
-                          child: Tooltip(
-                            message: context.tr('TipDragToReorder'),
-                            child: Icon(
-                              Icons.drag_indicator_rounded,
-                              size: 16,
-                              color: _hover ? colors.textMuted : colors.palette.textDisabled.withValues(alpha: 0),
+          child: TvFocusOutline(
+            radius: Radii.medium,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                focusColor: TvFocusOutline.wash(context),
+                borderRadius: radius,
+                onTap: () => onPlay(track),
+                onSecondaryTapUp: (details) => showTrackContextMenu(context, details.globalPosition, track, kind),
+                child: Row(
+                  children: [
+                    if (state.widget.onReorder != null)
+                      ReorderableDragStartListener(
+                        index: widget.index,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.grab,
+                          child: SizedBox(
+                            width: _Columns.handleWidth,
+                            height: TrackSliver.tableRowHeight,
+                            child: Tooltip(
+                              message: context.tr('TipDragToReorder'),
+                              child: Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 16,
+                                color: _hover ? colors.textMuted : colors.palette.textDisabled.withValues(alpha: 0),
+                              ),
                             ),
                           ),
                         ),
                       ),
+                    SizedBox(
+                      width: state._columns.leadIsNumber ? 48 : 56,
+                      child: Center(child: lead),
                     ),
-                  SizedBox(
-                    width: state._columns.leadIsNumber ? 48 : 56,
-                    child: Center(child: lead),
-                  ),
-                  Expanded(
-                    flex: state._columns.titleFlex,
-                    // The row plays the track; the title is no link of its own (one more stop for the keyboard). A kept
-                    // track carries the download's mark after it, as on a phone.
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: _CellLink(track.title, color: playing ? colors.accent : colors.textMain, bold: true),
-                        ),
-                        if (downloadIcon(vm.downloads.stateOf(track)) case final icon?)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: Icon(icon, size: 14, color: colors.accent),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: state._columns.artistFlex,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ArtistLinks(
-                          track.artistNames,
-                          hoverColor: colors.accent,
-                          style: TextStyle(
-                            fontSize: FontSizes.body,
-                            fontWeight: FontWeight.w500,
-                            color: colors.textMuted,
-                          ),
-                          onOpen: vm.openArtistByName,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (state._columns.showAlbum)
                     Expanded(
-                      flex: state._columns.albumFlex,
-                      child: _CellLink(
-                        track.album,
-                        hoverColor: colors.accent,
-                        color: colors.textMuted,
-                        onTap: () => vm.openAlbumOfTrack(track),
+                      flex: state._columns.titleFlex,
+                      // The row plays the track; the title is no link of its own (one more stop for the keyboard). A kept
+                      // track carries the download's mark after it, as on a phone.
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: _CellLink(track.title, color: playing ? colors.accent : colors.textMain, bold: true),
+                          ),
+                          if (downloadIcon(vm.downloads.stateOf(track)) case final icon?)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 10),
+                              child: Icon(icon, size: 14, color: colors.accent),
+                            ),
+                        ],
                       ),
                     ),
-                  _FigureCell(track.formattedDuration, width: widths.length),
-                  if (state._columns.showReleased)
-                    _FigureCell(track.releaseYear?.toString() ?? '—', width: widths.released),
-                  if (state._columns.showAdded)
-                    _FigureCell(
-                      // A playlist knows no date of its tracks, only the order they were added in.
-                      kind == TrackTableKind.playlist
-                          ? '${vm.playlists.positionOf(track) ?? '—'}'
-                          : switch (state._addedAt(track)) {
-                              final date? => context.trf('DateShort', [date]),
-                              null => '—',
-                            },
-                      width: widths.added,
-                    ),
-                  // How often this account played it.
-                  if (state._columns.showPlays)
-                    _FigureCell(switch (vm.library.playCount(track.id)) {
-                      0 => '—',
-                      final plays => '$plays',
-                    }, width: widths.plays),
-                  if (state._columns.showBpm)
-                    _FigureCell(switch (track.bpm) {
-                      final bpm? when bpm > 0 => '$bpm',
-                      _ => '—',
-                    }, width: widths.bpm),
-                  if (state._columns.showQuality)
-                    SizedBox(
-                      width: widths.quality,
+                    Expanded(
+                      flex: state._columns.artistFlex,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: QualityTag(tier: track.format.tier, spec: track.format.tagSpec),
-                        ),
-                      ),
-                    ),
-                  // The file's average bitrate, in the quality's colours.
-                  if (state._columns.showQuality)
-                    SizedBox(
-                      width: widths.bitrate,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: QualityTag(
-                            tier: track.format.tier,
-                            spec: context.trf('BitrateKbps', [track.format.bitrateKbps]),
+                          child: ArtistLinks(
+                            track.artistNames,
+                            hoverColor: colors.accent,
+                            style: TextStyle(
+                              fontSize: FontSizes.body,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textMuted,
+                            ),
+                            onOpen: vm.openArtistByName,
                           ),
                         ),
                       ),
                     ),
-                  ..._trailing(context, kind, track),
-                ],
+                    if (state._columns.showAlbum)
+                      Expanded(
+                        flex: state._columns.albumFlex,
+                        child: _CellLink(
+                          track.album,
+                          hoverColor: colors.accent,
+                          color: colors.textMuted,
+                          onTap: () => vm.openAlbumOfTrack(track),
+                        ),
+                      ),
+                    _FigureCell(track.formattedDuration, width: widths.length),
+                    if (state._columns.showReleased)
+                      _FigureCell(track.releaseYear?.toString() ?? '—', width: widths.released),
+                    if (state._columns.showAdded)
+                      _FigureCell(
+                        // A playlist knows no date of its tracks, only the order they were added in.
+                        kind == TrackTableKind.playlist
+                            ? '${vm.playlists.positionOf(track) ?? '—'}'
+                            : switch (state._addedAt(track)) {
+                                final date? => context.trf('DateShort', [date]),
+                                null => '—',
+                              },
+                        width: widths.added,
+                      ),
+                    // How often this account played it.
+                    if (state._columns.showPlays)
+                      _FigureCell(switch (vm.library.playCount(track.id)) {
+                        0 => '—',
+                        final plays => '$plays',
+                      }, width: widths.plays),
+                    if (state._columns.showBpm)
+                      _FigureCell(switch (track.bpm) {
+                        final bpm? when bpm > 0 => '$bpm',
+                        _ => '—',
+                      }, width: widths.bpm),
+                    if (state._columns.showQuality)
+                      SizedBox(
+                        width: widths.quality,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: QualityTag(tier: track.format.tier, spec: track.format.tagSpec),
+                          ),
+                        ),
+                      ),
+                    // The file's average bitrate, in the quality's colours.
+                    if (state._columns.showQuality)
+                      SizedBox(
+                        width: widths.bitrate,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: QualityTag(
+                              tier: track.format.tier,
+                              spec: context.trf('BitrateKbps', [track.format.bitrateKbps]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ..._trailing(context, kind, track),
+                  ],
+                ),
               ),
             ),
           ),

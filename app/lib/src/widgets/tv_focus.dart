@@ -1,10 +1,15 @@
 // Copyright (C) 2026 wirekurosastak. Licensed under the GNU AGPL v3 with the additional terms in NOTICE.md.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
+import '../theme/app_theme.dart';
 
 /// The parts of the wide layout a TV remote moves between.
 enum TvArea { header, sidebar, content, player }
@@ -66,9 +71,31 @@ class _TvFocusAreasState extends State<TvFocusAreas> {
     _ => null,
   };
 
+  /// A row's own links and buttons (its artist, its heart, its ⋮) are inside what the remote is on, where Flutter's
+  /// arrows don't look: Right goes in to them, one by one, and Left back out to the row. False: not here.
+  static bool _moveInside(FocusNode current, TraversalDirection direction) {
+    final right = direction == TraversalDirection.right;
+    if (current is FocusScopeNode || (!right && direction != TraversalDirection.left)) return false;
+    final onRow = current.traversalDescendants.isNotEmpty;
+    final row = onRow
+        ? current
+        : current.ancestors
+              .takeWhile((node) => node is! FocusScopeNode)
+              .where((node) => node.canRequestFocus && !node.skipTraversal)
+              .firstOrNull;
+    if (row == null || (onRow && !right)) return false;
+    final inside = row.traversalDescendants.toList()..sort((a, b) => a.rect.left.compareTo(b.rect.left));
+    final target = right
+        ? (onRow ? inside.first : inside.where((node) => node.rect.left >= current.rect.right - 1).firstOrNull)
+        : inside.where((node) => node.rect.right <= current.rect.left + 1).lastOrNull ?? row;
+    target?.requestFocus();
+    return target != null;
+  }
+
   /// Moves within [area], or on to the next area at its edge.
   void _move(TvArea area, TraversalDirection direction) {
     final current = FocusManager.instance.primaryFocus;
+    if (current != null && _moveInside(current, direction)) return;
     if (current != null && current.focusInDirection(direction)) return;
     var next = _next(area, direction);
     // An area with nothing to focus (a page without buttons) is passed over.
@@ -125,6 +152,110 @@ class TvFocusArea extends StatelessWidget {
           ),
         },
         child: child,
+      ),
+    );
+  }
+}
+
+/// Keeps what the keyboard or a remote focuses in the page ([child]) in full view, clear of the fade at the page's
+/// edges. Flutter alone scrolls it to the very edge, under the fade, and under a table's pinned column headers
+/// ([PinnedColumnHeaders]) a header's height short of that: out of sight.
+class FocusReveal extends StatefulWidget {
+  const FocusReveal({super.key, required this.child});
+
+  final Widget child;
+
+  /// How far from the page's edges it stays: the fade's height.
+  static const double margin = 24;
+
+  @override
+  State<FocusReveal> createState() => _FocusRevealState();
+}
+
+class _FocusRevealState extends State<FocusReveal> {
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    // A finger doesn't leave its focus behind to follow.
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
+    // Once Flutter's own scroll is laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  void _reveal() {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (!mounted || focused == null || !focused.mounted) return;
+    if (focused.findAncestorStateOfType<_FocusRevealState>() != this) return;
+    final position = Scrollable.maybeOf(focused, axis: Axis.vertical)?.position;
+    final box = focused.findRenderObject();
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (position == null || !position.hasContentDimensions || box is! RenderBox || !box.hasSize) return;
+    if (viewport is! RenderBox) return;
+    final height = (viewport as RenderBox).size.height;
+    final margin = math.max(0.0, math.min(FocusReveal.margin, (height - box.size.height) / 2));
+    final bottom = MatrixUtils.transformRect(box.getTransformTo(viewport), Offset.zero & box.size).bottom;
+    var to = position.pixels;
+    if (bottom + margin > height) {
+      to += bottom + margin - height;
+    } else {
+      // Under what is pinned at the top, too.
+      to = math.min(to, viewport!.getOffsetToReveal(box, 0).offset - margin);
+    }
+    to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((to - position.pixels).abs() < 1) return;
+    unawaited(position.animateTo(to, duration: const Duration(milliseconds: 120), curve: Curves.easeOut));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// On a TV, an outline round a row, a tile or a card ([child]) while the remote is on it or on something in it. With it
+/// goes a fainter wash than a button's ([wash], for the ink inside), so that the muted text on it still reads. Elsewhere
+/// [child] alone.
+class TvFocusOutline extends StatefulWidget {
+  const TvFocusOutline({super.key, required this.radius, required this.child});
+
+  final double radius;
+  final Widget child;
+
+  /// The focus colour of the ink inside; null, the theme's, off a TV.
+  static Color? wash(BuildContext context) =>
+      AppPlatform.current.isTv ? context.colors.neutral.withValues(alpha: 0.14) : null;
+
+  @override
+  State<TvFocusOutline> createState() => _TvFocusOutlineState();
+}
+
+class _TvFocusOutlineState extends State<TvFocusOutline> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppPlatform.current.isTv) return widget.child;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: _focused
+            ? BoxDecoration(
+                border: Border.all(color: context.colors.neutral, width: 2),
+                borderRadius: BorderRadius.circular(widget.radius),
+              )
+            : const BoxDecoration(),
+        child: widget.child,
       ),
     );
   }

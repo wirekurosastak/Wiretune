@@ -11,6 +11,7 @@ import 'buttons.dart';
 import 'cover_image.dart';
 import 'dialogs.dart';
 import 'page_parts.dart';
+import 'tv_focus.dart';
 
 /// The card at the top of Playlists that opens the listening summary; and opens it again when Back returns from a page
 /// opened in it ([MainViewModel.wantsListeningSummary]).
@@ -30,43 +31,47 @@ class ListeningSummaryCard extends StatelessWidget {
     final phone = PhoneChrome.isPhone(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(phone ? PhoneChrome.edge : 20, 4, phone ? PhoneChrome.edge : 20, 12),
-      child: Material(
-        color: colors.surface1,
-        // The hairline edge the sort and filter pills have.
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.card),
-          side: BorderSide(color: colors.glassBorder),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.card),
-          onTap: () => showListeningSummary(context),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Icon(Icons.insights_rounded, color: colors.accent, size: 28),
-                const SizedBox(width: Gaps.medium),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr('ListeningSummary'),
-                        style: TextStyle(
-                          fontSize: FontSizes.large,
-                          fontWeight: FontWeight.w700,
-                          color: colors.textMain,
+      child: TvFocusOutline(
+        radius: Radii.card,
+        child: Material(
+          color: colors.surface1,
+          // The hairline edge the sort and filter pills have.
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.card),
+            side: BorderSide(color: colors.glassBorder),
+          ),
+          child: InkWell(
+            focusColor: TvFocusOutline.wash(context),
+            borderRadius: BorderRadius.circular(Radii.card),
+            onTap: () => showListeningSummary(context),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(Icons.insights_rounded, color: colors.accent, size: 28),
+                  const SizedBox(width: Gaps.medium),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('ListeningSummary'),
+                          style: TextStyle(
+                            fontSize: FontSizes.large,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textMain,
+                          ),
                         ),
-                      ),
-                      Text(
-                        context.tr('ListeningSummaryHint'),
-                        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
-                      ),
-                    ],
+                        Text(
+                          context.tr('ListeningSummaryHint'),
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: colors.textMuted),
-              ],
+                  Icon(Icons.chevron_right_rounded, color: colors.textMuted),
+                ],
+              ),
             ),
           ),
         ),

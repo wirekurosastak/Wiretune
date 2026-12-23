@@ -50,6 +50,13 @@ class WiretuneColors extends ThemeExtension<WiretuneColors> {
 
 extension WiretuneThemeContext on BuildContext {
   WiretuneColors get colors => Theme.of(this).extension<WiretuneColors>()!;
+
+  /// The overlay of an icon that lights up by itself under the mouse: no ripple or circle there, which would make it
+  /// look like a button again, but the focus of a keyboard or a remote still shows.
+  WidgetStateProperty<Color?> get focusOnlyOverlay {
+    final focus = Theme.of(this).focusColor;
+    return WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focus : Colors.transparent);
+  }
 }
 
 /// The corner radii, one scale for every screen: a corner takes the step of what it rounds.
@@ -162,6 +169,8 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
 
   // A TV remote's focus shows only by this: there in the neutral colour, which reads over every cover's wash.
   final focus = isTv ? palette.neutral.withValues(alpha: 0.45) : accent.withValues(alpha: 0.25);
+  // And round a button, an outline: a wash alone hardly shows on one that is filled.
+  final focusRing = BorderSide(color: palette.neutral, width: 3, strokeAlign: BorderSide.strokeAlignOutside);
   const stadium = StadiumBorder();
   OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(Radii.medium),
@@ -294,6 +303,7 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
               (s) => s.contains(WidgetState.hovered) || s.contains(WidgetState.focused) ? 10 : 0,
             ),
             shadowColor: WidgetStateProperty.all(accent.withValues(alpha: 0.6)),
+            side: WidgetStateProperty.resolveWith((s) => isTv && s.contains(WidgetState.focused) ? focusRing : null),
           ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -311,7 +321,9 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
               (s) => s.contains(WidgetState.hovered) ? palette.surface2 : palette.surface1,
             ),
             side: WidgetStateProperty.resolveWith(
-              (s) => BorderSide(color: s.contains(WidgetState.hovered) ? palette.glassHighlight : palette.glassBorder),
+              (s) => isTv && s.contains(WidgetState.focused)
+                  ? focusRing
+                  : BorderSide(color: s.contains(WidgetState.hovered) ? palette.glassHighlight : palette.glassBorder),
             ),
           ),
     ),

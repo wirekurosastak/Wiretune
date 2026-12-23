@@ -26,6 +26,7 @@ import 'dialogs.dart';
 import 'friends.dart';
 import 'page_parts.dart';
 import 'player_controls.dart';
+import 'tv_focus.dart';
 
 /// An album: cover (with its format on it), title, artist, track count and release year, and a play button.
 class AlbumCard extends StatelessWidget {
@@ -1322,37 +1323,41 @@ class _DesktopTileState extends State<_DesktopTile> {
             duration: duration,
             curve: Curves.easeOutCubic,
             transform: Matrix4.translationValues(0, active ? -4 : 0, 0),
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(Radii.card),
-                hoverColor: Colors.transparent,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                onTap: widget.onTap,
-                onLongPress: switch (widget.onLongPress) {
-                  final onLongPress? => () {
-                    if (_pressedWith == ui.PointerDeviceKind.touch || _pressedWith == ui.PointerDeviceKind.stylus) {
-                      onLongPress();
-                    }
+            child: TvFocusOutline(
+              radius: Radii.card,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  focusColor: TvFocusOutline.wash(context),
+                  borderRadius: BorderRadius.circular(Radii.card),
+                  hoverColor: Colors.transparent,
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  onTap: widget.onTap,
+                  onLongPress: switch (widget.onLongPress) {
+                    final onLongPress? => () {
+                      if (_pressedWith == ui.PointerDeviceKind.touch || _pressedWith == ui.PointerDeviceKind.stylus) {
+                        onLongPress();
+                      }
+                    },
+                    null => null,
                   },
-                  null => null,
-                },
-                onSecondaryTapUp: widget.onSecondaryTap != null
-                    ? (d) => widget.onSecondaryTap!(d.globalPosition)
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.all(_DesktopTile.padding),
-                  child: Column(
-                    crossAxisAlignment: widget.circle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-                    children: [
-                      cover,
-                      const SizedBox(height: _DesktopTile.captionGap),
-                      for (var i = 0; i < widget.lines.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 2),
-                        SizedBox(width: double.infinity, child: widget.lines[i]),
+                  onSecondaryTapUp: widget.onSecondaryTap != null
+                      ? (d) => widget.onSecondaryTap!(d.globalPosition)
+                      : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(_DesktopTile.padding),
+                    child: Column(
+                      crossAxisAlignment: widget.circle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                      children: [
+                        cover,
+                        const SizedBox(height: _DesktopTile.captionGap),
+                        for (var i = 0; i < widget.lines.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 2),
+                          SizedBox(width: double.infinity, child: widget.lines[i]),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

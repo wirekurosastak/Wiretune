@@ -273,13 +273,7 @@ class _ShuffleSwitchState extends State<ShuffleSwitch> {
           dimension: dimension,
           child: IconButton(
             tooltip: context.tr(shuffleTip(player)),
-            // No ripple or hover circle, which would make it look like a button again; a TV remote's focus still shows.
-            style: ButtonStyle(
-              splashFactory: NoSplash.splashFactory,
-              overlayColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused) ? Theme.of(context).focusColor : Colors.transparent,
-              ),
-            ),
+            style: ButtonStyle(splashFactory: NoSplash.splashFactory, overlayColor: context.focusOnlyOverlay),
             onPressed: enabled ? player.toggleShuffle : null,
             icon: Stack(
               clipBehavior: Clip.none,
@@ -413,19 +407,7 @@ class _HeaderIconButtonState extends State<HeaderIconButton> {
     final progress = widget.progress;
     final button = IconButton(
       tooltip: widget.tooltip,
-      hoverColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      splashColor: Colors.transparent,
-      focusColor: Colors.transparent,
-      style: IconButton.styleFrom(
-        side: BorderSide.none,
-        backgroundColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        focusColor: Colors.transparent,
-        overlayColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-      ),
+      style: ButtonStyle(splashFactory: NoSplash.splashFactory, overlayColor: context.focusOnlyOverlay),
       onPressed: widget.onPressed,
       icon: switch (widget.glyph) {
         final glyph? => IconTheme.merge(

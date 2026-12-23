@@ -42,6 +42,7 @@ import 'package:wiretune/src/widgets/player_sheet.dart';
 import 'package:wiretune/src/widgets/scrolling_text.dart';
 import 'package:wiretune/src/widgets/spectrum_visualizer.dart';
 import 'package:wiretune/src/widgets/track_list.dart';
+import 'package:wiretune/src/widgets/tv_focus.dart';
 import 'package:wiretune_core/wiretune_core.dart';
 
 import 'support.dart';
@@ -3556,6 +3557,95 @@ void main() {
     expect(within(sidebar), isFalse);
     await press(LogicalKeyboardKey.arrowUp);
     expect(focus(), last, reason: 'the page keeps its place');
+  });
+
+  testWidgets(
+    "on a TV an album's rows stay in full view as the remote goes down them, and Right reaches what is in one",
+    (tester) async {
+      AppPlatform.forTesting(tv: true);
+      final vm = await pumpApp(tester, const Size(960, 540), () async {
+        final library = createLibrary([
+          for (var t = 1; t <= 12; t++) TestSupport.makeTrack('$t', 'Song $t', artist: 'Band', trackNumber: t),
+        ]);
+        library.initialize();
+        return createMainViewModel(library);
+      });
+      vm.openAlbum(vm.library.albums.single);
+      await settle(tester);
+      FocusNode focus() => FocusManager.instance.primaryFocus!;
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await settle(tester);
+      }
+
+      // The row with the focus on it (or in it), by its track's number.
+      int? row() {
+        final row = focus().context!.findAncestorWidgetOfExactType<TvFocusOutline>();
+        if (row == null) return null;
+        final title = find.descendant(of: find.byWidget(row), matching: find.textContaining('Song '));
+        return title.evaluate().isEmpty ? null : int.parse(tester.widget<Text>(title).data!.split(' ').last);
+      }
+
+      final bar = tester.getRect(find.byType(PlayButton).last).top;
+      // The fade at the page's edges stays clear of it.
+      void expectInView() {
+        final rect = focus().rect;
+        final headers = tester.getRect(find.text(Localizer.get('ColTitle').toUpperCase()).first);
+        expect(rect.bottom, lessThan(bar - FocusReveal.margin), reason: 'row ${row()} above the player bar');
+        expect(rect.top, greaterThan(headers.bottom), reason: 'row ${row()} under the column headers');
+      }
+
+      await press(LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 8 && row() == null; i++) {
+        await press(LogicalKeyboardKey.arrowDown);
+      }
+      for (var t = 1; t <= 12; t++) {
+        expect(row(), t);
+        expectInView();
+        if (t < 12) await press(LogicalKeyboardKey.arrowDown);
+      }
+      for (var t = 11; t >= 6; t--) {
+        await press(LogicalKeyboardKey.arrowUp);
+        expect(row(), t);
+        expectInView();
+      }
+
+      // Into the row: its artist, its heart, its menu; and back out to it.
+      final onRow = focus();
+      String? tip() => focus().context!.findAncestorWidgetOfExactType<Tooltip>()?.message;
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(find.descendant(of: find.byWidget(focus().context!.widget), matching: find.text('Band')), findsOneWidget);
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(tip(), Localizer.get('Favorite'));
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(tip(), Localizer.get('TipMore'));
+      expect(row(), 6);
+      for (var i = 0; i < 3; i++) {
+        await press(LogicalKeyboardKey.arrowLeft);
+      }
+      expect(focus(), onRow);
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(row(), isNull, reason: 'on to the sidebar');
+      vm.dispose();
+    },
+  );
+
+  testWidgets('the icons beside an album’s Play show the focus of a keyboard or a remote', (tester) async {
+    for (final tv in [true, false]) {
+      AppPlatform.forTesting(system: 'linux', tv: tv);
+      final vm = await pumpApp(tester, const Size(1400, 900));
+      vm.openAlbum(vm.library.albums.first);
+      await settle(tester);
+      for (final tip in ['PlayNext', 'AddToQueue', 'AddToPlaylist', 'HideAlbum', 'TipShuffleOn']) {
+        final button = find.descendant(
+          of: find.byType(PlayShuffleButtons),
+          matching: find.byWidgetPredicate((w) => w is IconButton && w.tooltip == Localizer.get(tip)),
+        );
+        final overlay = tester.widget<IconButton>(button).style!.overlayColor!;
+        expect(overlay.resolve({WidgetState.focused})!.a, greaterThan(0), reason: '$tip, TV: $tv');
+        expect(overlay.resolve({WidgetState.hovered}), Colors.transparent, reason: 'no circle under the mouse');
+      }
+    }
   });
 
   testWidgets("on a TV the sign-in page has the remote's focus, and the arrows move through its fields and buttons", (

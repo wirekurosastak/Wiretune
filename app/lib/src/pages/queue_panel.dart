@@ -19,6 +19,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/equalizer_bars.dart';
 import '../widgets/page_parts.dart';
 import '../widgets/track_list.dart';
+import '../widgets/tv_focus.dart';
 
 /// The queue: jump to an entry, drag entries (or use the arrows) to reorder them, remove them. Another device's queue
 /// (remote control) shows as far as this library knows its tracks, and its changes go to that device.
@@ -227,152 +228,156 @@ class _QueueRowState extends State<_QueueRow> {
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: Material(
-          color: current
-              ? colors.accent.withValues(alpha: _hover ? 0.2 : 0.14)
-              : (_hover ? colors.surface1 : Colors.transparent),
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(color: current ? colors.accent.withValues(alpha: 0.45) : Colors.transparent),
-          ),
-          child: InkWell(
-            borderRadius: radius,
-            onTap: () => player.playQueueItem(item),
-            // A right click opens the track's menu, as on a table's row; a long press grabs the row.
-            onSecondaryTapUp: (details) =>
-                showTrackContextMenu(context, details.globalPosition, item.track, TrackTableKind.tracks),
-            // Built again when the tags come or go; between, a width that changes only lays the row out.
-            child: KeyedLayoutBuilder<bool>(
-              keyOf: (constraints) => constraints.maxWidth >= _tagRowWidth,
-              builder: (context, tags) => Padding(
-                padding: EdgeInsets.fromLTRB(10, phone ? 6 : 7, phone ? 0 : 10, phone ? 6 : 7),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: cover,
-                      height: cover,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CoverImage(path: track.coverArtPath, radius: Radii.small, decodeWidth: (cover * 2).round()),
-                          if (current)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: const Color(0x99000000),
-                                borderRadius: BorderRadius.circular(Radii.small),
-                              ),
-                              child: Center(
-                                child: EqualizerBars(playing: player.isPlaying, color: Colors.white),
-                              ),
-                            )
-                          else if (!widget.played)
-                            Align(
-                              alignment: Alignment.topLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                                decoration: const BoxDecoration(
-                                  color: Color(0x99000000),
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: Radius.circular(Radii.small),
-                                    bottomRight: Radius.circular(Radii.tag),
-                                  ),
+        child: TvFocusOutline(
+          radius: Radii.medium,
+          child: Material(
+            color: current
+                ? colors.accent.withValues(alpha: _hover ? 0.2 : 0.14)
+                : (_hover ? colors.surface1 : Colors.transparent),
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: current ? colors.accent.withValues(alpha: 0.45) : Colors.transparent),
+            ),
+            child: InkWell(
+              focusColor: TvFocusOutline.wash(context),
+              borderRadius: radius,
+              onTap: () => player.playQueueItem(item),
+              // A right click opens the track's menu, as on a table's row; a long press grabs the row.
+              onSecondaryTapUp: (details) =>
+                  showTrackContextMenu(context, details.globalPosition, item.track, TrackTableKind.tracks),
+              // Built again when the tags come or go; between, a width that changes only lays the row out.
+              child: KeyedLayoutBuilder<bool>(
+                keyOf: (constraints) => constraints.maxWidth >= _tagRowWidth,
+                builder: (context, tags) => Padding(
+                  padding: EdgeInsets.fromLTRB(10, phone ? 6 : 7, phone ? 0 : 10, phone ? 6 : 7),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: cover,
+                        height: cover,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CoverImage(path: track.coverArtPath, radius: Radii.small, decodeWidth: (cover * 2).round()),
+                            if (current)
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: const Color(0x99000000),
+                                  borderRadius: BorderRadius.circular(Radii.small),
                                 ),
-                                // The one after the playing track says so, rather than its number.
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(maxWidth: cover - 6),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      widget.isNext ? context.tr('QueueNextTag') : '${widget.number}',
-                                      style: TextStyle(
-                                        fontSize: FontSizes.tag,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                child: Center(
+                                  child: EqualizerBars(playing: player.isPlaying, color: Colors.white),
+                                ),
+                              )
+                            else if (!widget.played)
+                              Align(
+                                alignment: Alignment.topLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0x99000000),
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: Radius.circular(Radii.small),
+                                      bottomRight: Radius.circular(Radii.tag),
+                                    ),
+                                  ),
+                                  // The one after the playing track says so, rather than its number.
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(maxWidth: cover - 6),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        widget.isNext ? context.tr('QueueNextTag') : '${widget.number}',
+                                        style: TextStyle(
+                                          fontSize: FontSizes.tag,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: Gaps.medium),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            track.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: phone ? FontSizes.large : FontSizes.name,
-                              fontWeight: phone ? FontWeight.w600 : FontWeight.w700,
-                              color: current ? colors.hover : colors.textMain,
-                            ),
-                          ),
-                          SizedBox(height: phone ? 3 : 2),
-                          Text(
-                            track.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: phone ? FontSizes.body : FontSizes.small,
-                              color: colors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // A narrow row (a phone's, a narrow window's) leaves the tag out: the title keeps the room.
-                    if (tags) ...[
-                      const SizedBox(width: Gaps.medium),
-                      QualityTag(tier: track.format.tier, spec: track.format.tagSpec),
-                    ],
-                    // A phone's row leaves the length out: the title keeps the room.
-                    if (!phone) ...[
-                      const SizedBox(width: Gaps.medium),
-                      Text(
-                        track.formattedDuration,
-                        style: TextStyle(
-                          fontSize: FontSizes.small,
-                          fontWeight: FontWeight.w500,
-                          color: colors.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                          ],
                         ),
                       ),
-                    ],
-                    SizedBox(width: phone ? 4 : 12),
-                    if (widget.showMoveButtons) ...[
-                      small(
-                        Icons.keyboard_arrow_up_rounded,
-                        'MoveUp',
-                        widget.index > 0 ? () => player.moveQueueTrackUp(item) : null,
-                      ),
-                      const SizedBox(width: Gaps.tiny),
-                      small(
-                        Icons.keyboard_arrow_down_rounded,
-                        'MoveDown',
-                        widget.index < widget.itemCount - 1 ? () => player.moveQueueTrackDown(item) : null,
-                      ),
-                      const SizedBox(width: Gaps.small),
-                    ],
-                    // A phone's row goes with a swipe to the left.
-                    if (!phone) small(Icons.close_rounded, 'TipRemoveFromQueue', remove, color: colors.danger),
-                    // The handle at the right end, a finger's width on a phone (where a held finger means a drag, not
-                    // a tip). A played row stays in its place.
-                    if (!AppPlatform.current.isTv && !widget.played)
-                      ReorderableDragStartListener(
-                        index: widget.index,
-                        child: phone
-                            ? const SizedBox.square(dimension: 48, child: _Handle(size: 22))
-                            : Tooltip(
-                                message: context.tr('TipDragToReorder'),
-                                child: const SizedBox.square(dimension: 32, child: _Handle(size: 18)),
+                      const SizedBox(width: Gaps.medium),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: phone ? FontSizes.large : FontSizes.name,
+                                fontWeight: phone ? FontWeight.w600 : FontWeight.w700,
+                                color: current ? colors.hover : colors.textMain,
                               ),
+                            ),
+                            SizedBox(height: phone ? 3 : 2),
+                            Text(
+                              track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: phone ? FontSizes.body : FontSizes.small,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  ],
+                      // A narrow row (a phone's, a narrow window's) leaves the tag out: the title keeps the room.
+                      if (tags) ...[
+                        const SizedBox(width: Gaps.medium),
+                        QualityTag(tier: track.format.tier, spec: track.format.tagSpec),
+                      ],
+                      // A phone's row leaves the length out: the title keeps the room.
+                      if (!phone) ...[
+                        const SizedBox(width: Gaps.medium),
+                        Text(
+                          track.formattedDuration,
+                          style: TextStyle(
+                            fontSize: FontSizes.small,
+                            fontWeight: FontWeight.w500,
+                            color: colors.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                      SizedBox(width: phone ? 4 : 12),
+                      if (widget.showMoveButtons) ...[
+                        small(
+                          Icons.keyboard_arrow_up_rounded,
+                          'MoveUp',
+                          widget.index > 0 ? () => player.moveQueueTrackUp(item) : null,
+                        ),
+                        const SizedBox(width: Gaps.tiny),
+                        small(
+                          Icons.keyboard_arrow_down_rounded,
+                          'MoveDown',
+                          widget.index < widget.itemCount - 1 ? () => player.moveQueueTrackDown(item) : null,
+                        ),
+                        const SizedBox(width: Gaps.small),
+                      ],
+                      // A phone's row goes with a swipe to the left.
+                      if (!phone) small(Icons.close_rounded, 'TipRemoveFromQueue', remove, color: colors.danger),
+                      // The handle at the right end, a finger's width on a phone (where a held finger means a drag, not
+                      // a tip). A played row stays in its place.
+                      if (!AppPlatform.current.isTv && !widget.played)
+                        ReorderableDragStartListener(
+                          index: widget.index,
+                          child: phone
+                              ? const SizedBox.square(dimension: 48, child: _Handle(size: 22))
+                              : Tooltip(
+                                  message: context.tr('TipDragToReorder'),
+                                  child: const SizedBox.square(dimension: 32, child: _Handle(size: 18)),
+                                ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -804,8 +809,7 @@ class QueueLyricsPanel extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: colors.danger,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        overlayColor: Colors.transparent,
-                      ),
+                      ).copyWith(overlayColor: context.focusOnlyOverlay),
                       onPressed: count == 0 ? null : () => confirmClearQueue(context),
                       icon: Icon(Icons.clear_all_rounded, size: 18, color: count == 0 ? null : colors.danger),
                       label: Text(context.tr('ClearQueue')),

@@ -18,6 +18,7 @@ import '../widgets/cover_flight.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/page_parts.dart';
 import '../widgets/track_list.dart';
+import '../widgets/tv_focus.dart';
 
 /// The results of the search: the best match beside the matching tracks, then the artists, the albums and the playlists.
 class SearchResults extends StatelessWidget {
@@ -491,12 +492,16 @@ class _MetricCardState extends State<_MetricCard> {
                 ]
               : const [],
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.card),
-            onTap: widget.onTap,
-            child: Padding(padding: EdgeInsets.all(widget.padding), child: widget.child),
+        child: TvFocusOutline(
+          radius: Radii.card,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              focusColor: TvFocusOutline.wash(context),
+              borderRadius: BorderRadius.circular(Radii.card),
+              onTap: widget.onTap,
+              child: Padding(padding: EdgeInsets.all(widget.padding), child: widget.child),
+            ),
           ),
         ),
       ),

@@ -973,8 +973,7 @@ class _QueueTab extends StatelessWidget {
                             style: TextButton.styleFrom(
                               foregroundColor: colors.danger,
                               minimumSize: const Size(0, 40),
-                              overlayColor: Colors.transparent,
-                            ),
+                            ).copyWith(overlayColor: context.focusOnlyOverlay),
                             onPressed: player.queueItems.isEmpty ? null : () => confirmClearQueue(context),
                             icon: const Icon(Icons.clear_all_rounded, size: 20),
                             label: Text(

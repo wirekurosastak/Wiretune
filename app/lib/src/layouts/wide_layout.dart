@@ -148,7 +148,9 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
         framed: widget.vm.theme == WiretuneTheme.dark,
         child: TvFocusArea(
           area: TvArea.content,
-          child: FocusTraversalGroup(child: _Content(vm: widget.vm)),
+          child: FocusTraversalGroup(
+            child: FocusReveal(child: _Content(vm: widget.vm)),
+          ),
         ),
       ),
     );
@@ -363,7 +365,7 @@ class _CollapseButtonState extends State<_CollapseButton> {
           child: IconButton(
             tooltip: context.tr(collapsed ? 'ExpandSidebar' : 'CollapseSidebar'),
             padding: EdgeInsets.zero,
-            style: IconButton.styleFrom(overlayColor: Colors.transparent, splashFactory: NoSplash.splashFactory),
+            style: ButtonStyle(overlayColor: context.focusOnlyOverlay, splashFactory: NoSplash.splashFactory),
             onPressed: () => vm.isSidebarCollapsed = !collapsed,
             icon: CustomPaint(
               size: const Size(17, 15),
@@ -429,7 +431,7 @@ class _PinButtonState extends State<_PinButton> {
           child: IconButton(
             tooltip: context.tr(pinned ? 'UnpinSidebar' : 'PinSidebar'),
             padding: EdgeInsets.zero,
-            style: IconButton.styleFrom(overlayColor: Colors.transparent, splashFactory: NoSplash.splashFactory),
+            style: ButtonStyle(overlayColor: context.focusOnlyOverlay, splashFactory: NoSplash.splashFactory),
             onPressed: () => vm.isSidebarPinned = !pinned,
             icon: AnimatedRotation(
               turns: pinned ? 0 : 0.125,
