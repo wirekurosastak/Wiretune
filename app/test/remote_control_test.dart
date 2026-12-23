@@ -271,6 +271,47 @@ void main() {
     expect([for (final t in player.queueTracks) t.id], ['t1', 't2', 't3']);
   });
 
+  test('a track queued twice plays on from the copy it was on, here and coming back from another device', () async {
+    int current() => player.queueItems.indexWhere((item) => item.isCurrent);
+    hub.command(
+      'desk',
+      const RemoteCommand(RemoteAction.playTracks, trackIds: ['t1', 't2', 'unknown', 't1'], index: 3),
+    );
+    await pumpEventQueue();
+    expect((player.queueTracks.length, current()), (3, 2));
+
+    player.selectDevice('desk');
+    hub.state(
+      'desk',
+      RemotePlayback(
+        track: tracks[0],
+        playing: true,
+        position: const Duration(seconds: 20),
+        queue: const ['t1', 't2', 'unknown', 't1'],
+        queueIndex: 3,
+      ),
+    );
+    await pumpEventQueue();
+    player.selectDevice(null);
+    await pumpEventQueue();
+    expect((player.queueTracks.length, current()), (3, 2));
+  });
+
+  test('a shuffled queue keeps both copies of a track queued twice', () async {
+    void expectAll() {
+      expect(player.queueTracks.first, same(tracks[0]));
+      expect([for (final t in player.queueTracks) t.id]..sort(), ['t1', 't1', 't2']);
+    }
+
+    final queue = [tracks[0], tracks[1], tracks[0]];
+    player.playQueue(queue, tracks[0]);
+    player.setShuffle(true); // while it plays
+    expectAll();
+    player.playQueue(queue, tracks[0]); // and from the start
+    expectAll();
+    await pumpEventQueue();
+  });
+
   test('a device that stays out of reach gives control back here, with a word about it', () async {
     final grace = PlayerViewModel.remoteGrace;
     PlayerViewModel.remoteGrace = const Duration(milliseconds: 300);

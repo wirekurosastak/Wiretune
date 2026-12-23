@@ -615,27 +615,32 @@ class PlayerViewModel extends ChangeNotifier {
     return best;
   }
 
-  void _playQueueInternal(Iterable<Track> tracks, Track? startTrack, {Duration start = Duration.zero}) {
+  void _playQueueInternal(Iterable<Track> tracks, Track? startTrack) {
     final list = tracks.toList();
-    if (list.isEmpty) return;
+    _playQueueFrom(list, startTrack == null ? -1 : list.indexOf(startTrack));
+  }
+
+  /// Replaces the queue with [tracks] and starts the one at [index], from [start]; -1 for the first, or a random one
+  /// while shuffling. By place, as the same track may be queued more than once.
+  void _playQueueFrom(List<Track> tracks, int index, {Duration start = Duration.zero}) {
+    if (tracks.isEmpty) return;
     _playingFrom = null;
     _playingSource = null;
     _originalQueue
       ..clear()
-      ..addAll(list);
+      ..addAll(tracks);
 
-    final first = startTrack != null && _originalQueue.contains(startTrack) ? startTrack : null;
     _queueRun++;
     _playbackQueue.clear();
     if (_shuffle) {
-      final lead = first ?? _originalQueue[_random.nextInt(_originalQueue.length)];
+      final rest = List.of(tracks);
       _playbackQueue
-        ..add(lead)
-        ..addAll(_originalQueue.where((t) => !identical(t, lead)).toList()..shuffle(_random));
+        ..add(rest.removeAt(index >= 0 ? index : _random.nextInt(rest.length)))
+        ..addAll(rest..shuffle(_random));
       _playAt(0, start: start);
     } else {
-      _playbackQueue.addAll(_originalQueue);
-      _playAt(first != null ? _playbackQueue.indexOf(first) : 0, start: start);
+      _playbackQueue.addAll(tracks);
+      _playAt(math.max(0, index), start: start);
     }
     _updateQueueState();
   }
@@ -779,7 +784,9 @@ class PlayerViewModel extends ChangeNotifier {
     if (_playbackQueue.length >= 2 && _queueIndex >= 0 && _queueIndex < _playbackQueue.length) {
       final current = _playbackQueue[_queueIndex];
       final rest = value
-          ? (_originalQueue.where((t) => !identical(t, current)).toList()..shuffle(_random))
+          ? (List.of(_originalQueue)
+              ..remove(current)
+              ..shuffle(_random))
           : _originalQueue.skipWhile((t) => !identical(t, current)).skip(1).toList();
       _playbackQueue
         ..clear()
@@ -1568,9 +1575,8 @@ class PlayerViewModel extends ChangeNotifier {
         final tracks = _library.resolveTracks(fromState.queue);
         if (tracks.isNotEmpty) {
           remote.send(from, const RemoteCommand(RemoteAction.pause));
-          final current = fromState.track == null ? null : _library.resolveTracks([fromState.track!.id]).firstOrNull;
-          final found = current != null && tracks.contains(current);
-          _playQueueInternal(tracks, found ? current : null, start: found ? fromPosition : Duration.zero);
+          final index = _placeIn(tracks, fromState);
+          _playQueueFrom(tracks, index, start: index >= 0 ? fromPosition : Duration.zero);
         }
       }
       notifyListeners();
@@ -1581,9 +1587,8 @@ class PlayerViewModel extends ChangeNotifier {
     // What plays (here, or on the device controlled so far) goes along to the new one.
     if (from != null && fromState != null && fromState.playing) {
       final tracks = _library.resolveTracks(fromState.queue);
-      final index = fromState.track == null ? -1 : tracks.indexWhere((t) => t.id == fromState.track!.id);
       if (tracks.isNotEmpty) {
-        final (ids, start) = _window(tracks, math.max(0, index));
+        final (ids, start) = _window(tracks, math.max(0, _placeIn(tracks, fromState)));
         remote.send(
           deviceId,
           RemoteCommand(RemoteAction.playTracks, trackIds: ids, index: start, position: fromPosition),
@@ -1606,6 +1611,15 @@ class PlayerViewModel extends ChangeNotifier {
     if (!isRemote) return;
     _leaveRemote();
     notifyListeners();
+  }
+
+  /// The place of what [playback] plays in [tracks], those of its queue that this library has; -1 when it lacks it.
+  int _placeIn(List<Track> tracks, RemotePlayback playback) {
+    final playing = playback.track;
+    final track = playing == null ? null : _library.resolveTracks([playing.id]).firstOrNull;
+    if (track == null) return -1;
+    final place = _library.resolveTracks(playback.queue.take(math.max(0, playback.queueIndex))).length;
+    return place < tracks.length && identical(tracks[place], track) ? place : tracks.indexOf(track);
   }
 
   /// At most [RemoteRules.maxQueueLength] IDs of [tracks] around [index], and [index] within them.
@@ -1773,7 +1787,6 @@ class PlayerViewModel extends ChangeNotifier {
     }
   }
 
-  /// A command from another device of the account, for this one's own player.
   /// Carries out a command from another player: this account's own, or ([from]) another account's casting here, whose
   /// music leaves out what this account hides unless this player shares any music ([RemoteClient.sharing]).
   void _execute(RemoteCommand command, {AccountInfo? from}) {
@@ -1815,12 +1828,12 @@ class PlayerViewModel extends ChangeNotifier {
         final tracks = resolve(command.trackIds);
         if (tracks.isEmpty) return;
         final index = command.index;
-        final wanted = index < 0 ? null : resolve([command.trackIds[index]]).firstOrNull;
-        final start = wanted ?? (index < 0 ? null : resolve(command.trackIds.skip(index + 1)).firstOrNull);
+        final before = index < 0 ? -1 : resolve(command.trackIds.take(index)).length;
+        final found = index >= 0 && resolve([command.trackIds[index]]).isNotEmpty;
         if (isRemote) _leaveRemote();
         // Set first: the first track's play counts for whoever cast it, not for this account.
         _playingFor = from;
-        _playQueueInternal(tracks, start, start: wanted != null ? command.position : Duration.zero);
+        _playQueueFrom(tracks, before < tracks.length ? before : -1, start: found ? command.position : Duration.zero);
         if (from != null) castHere.emit(from);
         notifyListeners();
       case RemoteAction.playIndex:
