@@ -7,10 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:wiretune/src/pages/library_pages.dart';
 import 'package:wiretune/src/platform.dart';
 import 'package:wiretune/src/view_models/app_section.dart';
 import 'package:wiretune/src/view_models/main_view_model.dart';
+import 'package:wiretune/src/widgets/detail_header.dart';
 import 'package:wiretune_core/wiretune_core.dart';
 
 import 'support.dart';
