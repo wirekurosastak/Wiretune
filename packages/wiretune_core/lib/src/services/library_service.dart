@@ -605,7 +605,7 @@ class LibraryService {
     _favorites.removeWhere((id, _) => !_rawTrackById.containsKey(id));
     _plays.removeWhere((id, _) => !_rawTrackById.containsKey(id));
     _repository.replaceAllTracks(tracks);
-    _repository.replaceUserData(_favorites, _plays);
+    _repository.saveUserData(_rawTrackById.keys, _favorites, _plays);
     _rebuildSnapshot();
     libraryChanged.emit(null);
   }

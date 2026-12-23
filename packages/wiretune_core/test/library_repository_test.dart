@@ -123,17 +123,6 @@ void main() {
     expect(repo.getUserData().plays['a']!.count, 3);
   });
 
-  test("replacing the favourites and plays also clears those of the tracks that aren't named any more", () async {
-    final (repo, _) = await open();
-    repo.replaceAllTracks([make('a'), make('b'), make('c')]);
-    repo.saveUserData(['a', 'b'], {'a': null}, {'b': (count: 3, lastPlayedAt: null)});
-
-    repo.replaceUserData({'c': DateTime.utc(2026, 5)}, {'a': (count: 1, lastPlayedAt: null)});
-    final data = repo.getUserData();
-    expect(data.favorites, {'c': DateTime.utc(2026, 5)});
-    expect(data.plays, {'a': (count: 1, lastPlayedAt: null)});
-  });
-
   test("a track's artists round-trip, and where the library filed a track is not stored, only its tags", () async {
     final (repo, _) = await open();
     final featuring = Track(id: 'f', title: 'Song', artist: 'Future, Lil Durk', artists: ['Future', 'Lil Durk']);

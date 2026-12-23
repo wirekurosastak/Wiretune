@@ -103,13 +103,6 @@ class LibraryRepository {
     });
   }
 
-  /// Makes the favourites and the play statistics of every track exactly [favorites] and [plays]. Only the tracks that
-  /// have either, here or in the database, are looked at.
-  void replaceUserData(Map<String, DateTime?> favorites, Map<String, PlayStats> plays) {
-    final stored = getUserData();
-    saveUserData({...stored.favorites.keys, ...stored.plays.keys, ...favorites.keys, ...plays.keys}, favorites, plays);
-  }
-
   // The favourite and the play statistics of a row are not part of this: [saveUserData] keeps them.
   static const String _upsertSql = '''
     INSERT INTO tracks (
