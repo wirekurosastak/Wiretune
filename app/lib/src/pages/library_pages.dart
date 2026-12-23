@@ -19,8 +19,11 @@ import '../widgets/cover_flight.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/downloads.dart';
+import '../widgets/fast_scroller.dart';
 import '../widgets/links.dart';
 import '../widgets/page_parts.dart';
+import '../widgets/tab_page_list.dart';
+import '../widgets/title_bars.dart';
 import '../widgets/track_list.dart';
 
 /// What an empty library says, with the two ways to fill it: a server, or a folder of this computer. While a scan or a

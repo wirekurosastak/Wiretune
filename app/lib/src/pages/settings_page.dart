@@ -8,15 +8,16 @@ import '../localization.dart';
 import '../platform.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_parts.dart';
-import 'settings/account_card.dart';
-import 'settings/library_card.dart';
-import 'settings/downloads_card.dart';
-import 'settings/remote_card.dart';
-import 'settings/audio_card.dart';
-import 'settings/appearance_card.dart';
+import '../widgets/title_bars.dart';
 import 'settings/about_card.dart';
+import 'settings/account_card.dart';
+import 'settings/appearance_card.dart';
+import 'settings/audio_card.dart';
+import 'settings/downloads_card.dart';
 import 'settings/friends_card.dart';
 import 'settings/hidden_content_card.dart';
+import 'settings/library_card.dart';
+import 'settings/remote_card.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});

@@ -26,6 +26,7 @@ import '../widgets/devices.dart';
 import '../widgets/page_parts.dart';
 import '../widgets/player_controls.dart';
 import '../widgets/player_sheet.dart';
+import '../widgets/title_bars.dart';
 import '../widgets/update_banner.dart';
 
 /// The phone layout: the page (each draws its own header with the search and account buttons) over the ambient

@@ -26,6 +26,7 @@ import 'dialogs.dart';
 import 'friends.dart';
 import 'page_parts.dart';
 import 'player_controls.dart';
+import 'title_bars.dart';
 import 'tv_focus.dart';
 
 /// An album: cover (with its format on it), title, artist, track count and release year, and a play button.

@@ -24,6 +24,8 @@ import 'friends.dart';
 import 'links.dart';
 import 'page_parts.dart';
 import 'player_controls.dart';
+import 'tab_page_list.dart';
+import 'top_fade.dart';
 import 'tv_focus.dart';
 
 /// Which list a track table shows; each has its own columns, as far as the width allows. Every row ends in the
