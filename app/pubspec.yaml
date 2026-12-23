@@ -1,7 +1,7 @@
 name: wiretune
 description: "Wiretune: your lossless collection, on your own hardware, played properly."
 publish_to: 'none'
-version: 1.5.2026+5
+version: 1.6.2026+6
 
 environment:
   sdk: ^3.10.0

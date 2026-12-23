@@ -1,5 +1,5 @@
 group = "com.wiretune.platform"
-version = "1.5.2026.5"
+version = "1.6.2026.6"
 
 buildscript {
     val kotlinVersion = "2.4.0"
