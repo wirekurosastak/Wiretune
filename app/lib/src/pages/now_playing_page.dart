@@ -1176,19 +1176,29 @@ class _PlayerMenu extends StatelessWidget {
   }
 
   static Future<void> _open(BuildContext context, Track track) async {
+    final colors = context.colors;
     final sleep = SleepTimerButton.statusOf(context);
+    PopupMenuItem<Object> entry(_PlayerEntry value, IconData icon, String text, {bool lit = false}) => PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: lit ? colors.accent : colors.textMuted),
+          const SizedBox(width: Gaps.medium),
+          Flexible(child: Text(text)),
+        ],
+      ),
+    );
     final chosen = await showMenuSheet<Object>(
       context,
       cover: CoverImage(path: track.coverArtPath, size: menuSheetCoverSize, placeholderIcon: Icons.music_note),
       title: track.title,
       subtitle: track.artist,
       items: [
-        menuItem(
-          context,
+        entry(
           _PlayerEntry.sleepTimer,
           sleep != null ? Icons.bedtime_rounded : Icons.bedtime_outlined,
           sleep ?? context.tr('SleepTimer'),
-          iconColor: sleep == null ? null : context.colors.accent,
+          lit: sleep != null,
         ),
         const PopupMenuDivider(),
         ...TrackMenu.buildMenuItems(context, track, TrackTableKind.tracks),

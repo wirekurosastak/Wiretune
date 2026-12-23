@@ -34,11 +34,9 @@ bool startsDescending(TrackSortField field) => switch (field) {
 /// The order of a list: the field it sorts by and the direction. Choosing the active field again flips the direction;
 /// another field starts in its natural one, which [startsDescending] tells.
 class SortOrder<F extends Enum> {
-  SortOrder(this._field, {required this.values, required this.startsDescending, bool? descending})
+  SortOrder(this._field, {required this.startsDescending, bool? descending})
     : _descending = descending ?? startsDescending(_field);
 
-  /// Every field there is to sort by.
-  final List<F> values;
   final bool Function(F field) startsDescending;
   F _field;
   bool _descending;
@@ -62,7 +60,7 @@ class SortOrder<F extends Enum> {
   String get saved => '${_field.name}:${_descending ? 'desc' : 'asc'}';
 
   /// Back to what [saved] kept, when it names one of [values] (a field since removed leaves it as it is).
-  void restore(String? saved) {
+  void restore(String? saved, List<F> values) {
     final parts = saved?.split(':');
     final field = parts == null || parts.length != 2 ? null : values.asNameMap()[parts[0]];
     if (field == null) return;
@@ -117,18 +115,26 @@ int sumPlays(LibraryService library, Iterable<Track> tracks) =>
 DateTime latestAdded(Iterable<Track> tracks) =>
     tracks.map((t) => t.addedAt).fold(DateTime.fromMillisecondsSinceEpoch(0), (a, b) => b.isAfter(a) ? b : a);
 
-/// The order of a list page, which the user picks and the device keeps.
-mixin ListSorting<F extends Enum> on ChangeNotifier {
+/// The order of a page of tracks and the labels of its sort buttons, which the wide table's column headers share. As
+/// on the albums page, the active field flips its direction and another one starts in its natural one
+/// ([startsDescending]).
+mixin TrackSorting on ChangeNotifier {
   /// The page's order; each page starts in its own.
-  SortOrder<F> get _order;
+  SortOrder<TrackSortField> get _order;
 
-  F get sortField => _order.field;
+  TrackSortField get sortField => _order.field;
   bool get isSortDescending => _order.descending;
 
-  /// Puts the page's list in the order again.
+  /// When a track was added: to the library, or (on the favourites page) to the favourites.
+  DateTime? addedAt(Track track) => track.addedAt;
+
+  /// How often the account played a track (none where the page doesn't know).
+  int playsOf(Track track) => 0;
+
+  /// Puts the page's tracks in the order again.
   void _applySort();
 
-  void setSortField(F field) {
+  void setSortField(TrackSortField field) {
     _order.select(field);
     _applySort();
     onSortChanged?.call();
@@ -141,19 +147,10 @@ mixin ListSorting<F extends Enum> on ChangeNotifier {
   String get savedSort => _order.saved;
 
   void restoreSort(String? saved) {
-    _order.restore(saved);
+    _order.restore(saved, TrackSortField.values);
     _applySort();
     notifyListeners();
   }
-}
-
-/// The order of a page of tracks and the labels of its sort buttons, which the wide table's column headers share.
-mixin TrackSorting on ListSorting<TrackSortField> {
-  /// When a track was added: to the library, or (on the favourites page) to the favourites.
-  DateTime? addedAt(Track track) => track.addedAt;
-
-  /// How often the account played a track (none where the page doesn't know).
-  int playsOf(Track track) => 0;
 
   /// The button of [field]: its name, and while it is the active one the direction.
   String sortLabel(TrackSortField field) => _order.label(field, switch (field) {
@@ -176,14 +173,14 @@ mixin TrackSorting on ListSorting<TrackSortField> {
 }
 
 /// A page of tracks in the order the user chose, with their total length: the Tracks section and the Favorites section.
-class TrackListViewModel extends ChangeNotifier with ListSorting<TrackSortField>, TrackSorting {
+class TrackListViewModel extends ChangeNotifier with TrackSorting {
   /// The Tracks section: the whole library, A to Z.
   TrackListViewModel.allTracks(LibraryService library, this._player)
     : _plays = library.playCount,
       _source = (() => library.tracks),
       _from = (() => Localizer.get('NavTracks')),
       _favoritedAt = null,
-      _order = SortOrder(TrackSortField.title, values: TrackSortField.values, startsDescending: startsDescending) {
+      _order = SortOrder(TrackSortField.title, startsDescending: startsDescending) {
     _unsubscribers.add(library.libraryChanged.listen((_) => refresh()));
     refresh();
   }
@@ -194,7 +191,7 @@ class TrackListViewModel extends ChangeNotifier with ListSorting<TrackSortField>
       _source = (() => library.favorites),
       _from = (() => Localizer.get('NavFavorites')),
       _favoritedAt = library.favoritedAt,
-      _order = SortOrder(TrackSortField.added, values: TrackSortField.values, startsDescending: startsDescending) {
+      _order = SortOrder(TrackSortField.added, startsDescending: startsDescending) {
     _unsubscribers.addAll([
       library.libraryChanged.listen((_) => refresh()),
       library.favoriteChanged.listen((_) => refresh()),
@@ -370,7 +367,7 @@ mixin DetailOrigin on ChangeNotifier {
 }
 
 /// The Albums section: the album grid and one album's page.
-class AlbumsViewModel extends ChangeNotifier with ListSorting<AlbumSortField>, DetailOrigin {
+class AlbumsViewModel extends ChangeNotifier with DetailOrigin {
   AlbumsViewModel(this._library, this._player) {
     _unsubscribe = _library.libraryChanged.listen((_) => refreshAlbums());
     refreshAlbums();
@@ -385,12 +382,13 @@ class AlbumsViewModel extends ChangeNotifier with ListSorting<AlbumSortField>, D
   bool get isAlbumDetailOpen => selectedAlbum != null;
 
   // A to Z for titles and artists; the newest, the most played, the best, the most tracks and the longest first.
-  @override
   final SortOrder<AlbumSortField> _order = SortOrder(
     AlbumSortField.title,
-    values: AlbumSortField.values,
     startsDescending: (field) => field != AlbumSortField.title && field != AlbumSortField.artist,
   );
+
+  AlbumSortField get sortField => _order.field;
+  bool get isSortDescending => _order.descending;
 
   /// The library's genres, for the filter; empty when no track has one.
   List<String> genres = const [];
@@ -413,6 +411,24 @@ class AlbumsViewModel extends ChangeNotifier with ListSorting<AlbumSortField>, D
   });
 
   void refreshLocalizedTexts() => notifyListeners();
+
+  void setSortField(AlbumSortField field) {
+    _order.select(field);
+    _applySort();
+    onSortChanged?.call();
+    notifyListeners();
+  }
+
+  /// Told when the user picks another sort, which the device then keeps ([savedSort], [restoreSort]).
+  VoidCallback? onSortChanged;
+
+  String get savedSort => _order.saved;
+
+  void restoreSort(String? saved) {
+    _order.restore(saved, AlbumSortField.values);
+    _applySort();
+    notifyListeners();
+  }
 
   /// Narrows the list to the albums with a track of [value]; null shows them all again.
   void setGenre(String? value) {
@@ -438,7 +454,6 @@ class AlbumsViewModel extends ChangeNotifier with ListSorting<AlbumSortField>, D
     notifyListeners();
   }
 
-  @override
   void _applySort() {
     final wanted = genre;
     displayedAlbums = inSortOrder([
@@ -522,7 +537,7 @@ class AlbumsViewModel extends ChangeNotifier with ListSorting<AlbumSortField>, D
 }
 
 /// The Artists section: the artist grid and one artist's page.
-class ArtistsViewModel extends ChangeNotifier with ListSorting<ArtistSortField>, DetailOrigin {
+class ArtistsViewModel extends ChangeNotifier with DetailOrigin {
   /// [pictures] looks the artists' pictures up online; without it they show an album cover.
   ArtistsViewModel(this._library, this._player, [this._pictures]) {
     _unsubscribers.addAll([
@@ -542,12 +557,13 @@ class ArtistsViewModel extends ChangeNotifier with ListSorting<ArtistSortField>,
   bool get isArtistDetailOpen => selectedArtist != null;
 
   // A to Z for the name; the most albums and the newest first.
-  @override
   final SortOrder<ArtistSortField> _order = SortOrder(
     ArtistSortField.name,
-    values: ArtistSortField.values,
     startsDescending: (field) => field != ArtistSortField.name,
   );
+
+  ArtistSortField get sortField => _order.field;
+  bool get isSortDescending => _order.descending;
 
   /// The library's genres, for the filter; empty when no track has one.
   List<String> genres = const [];
@@ -568,6 +584,24 @@ class ArtistsViewModel extends ChangeNotifier with ListSorting<ArtistSortField>,
 
   void refreshLocalizedTexts() => notifyListeners();
 
+  void setSortField(ArtistSortField field) {
+    _order.select(field);
+    _applySort();
+    onSortChanged?.call();
+    notifyListeners();
+  }
+
+  /// Told when the user picks another sort, which the device then keeps ([savedSort], [restoreSort]).
+  VoidCallback? onSortChanged;
+
+  String get savedSort => _order.saved;
+
+  void restoreSort(String? saved) {
+    _order.restore(saved, ArtistSortField.values);
+    _applySort();
+    notifyListeners();
+  }
+
   /// Narrows the list to the artists with a track of [value]; null shows them all again.
   void setGenre(String? value) {
     genre = value;
@@ -575,7 +609,6 @@ class ArtistsViewModel extends ChangeNotifier with ListSorting<ArtistSortField>,
     notifyListeners();
   }
 
-  @override
   void _applySort() {
     final wanted = genre;
     displayedArtists = inSortOrder([
@@ -695,7 +728,7 @@ List<String> playlistCovers(List<Track> tracks) {
 /// The Playlists section, its dialogs (new playlist, add to playlist, delete) and one playlist's page. The list of
 /// playlists starts with the newest; a playlist's tracks in the order they were added to it (Added ↑), the only date a
 /// playlist knows of them being their place in it.
-class PlaylistsViewModel extends ChangeNotifier with ListSorting<TrackSortField>, TrackSorting, DetailOrigin {
+class PlaylistsViewModel extends ChangeNotifier with TrackSorting, DetailOrigin {
   PlaylistsViewModel(this._library, this._player, {this.blends}) {
     _unsubscribers.addAll([
       _library.playlistsChanged.listen((_) => refreshPlaylists()),
@@ -719,7 +752,6 @@ class PlaylistsViewModel extends ChangeNotifier with ListSorting<TrackSortField>
   @override
   final SortOrder<TrackSortField> _order = SortOrder(
     TrackSortField.added,
-    values: TrackSortField.values,
     startsDescending: startsDescending,
     descending: false,
   );
@@ -727,7 +759,6 @@ class PlaylistsViewModel extends ChangeNotifier with ListSorting<TrackSortField>
   // The playlists themselves: A to Z for the name, the most tracks and the newest first.
   final SortOrder<PlaylistSortField> _listOrder = SortOrder(
     PlaylistSortField.added,
-    values: PlaylistSortField.values,
     startsDescending: (field) => field != PlaylistSortField.name,
   );
 
@@ -780,7 +811,7 @@ class PlaylistsViewModel extends ChangeNotifier with ListSorting<TrackSortField>
   String get savedListSort => _listOrder.saved;
 
   void restoreListSort(String? saved) {
-    _listOrder.restore(saved);
+    _listOrder.restore(saved, PlaylistSortField.values);
     playlists = _inSortOrder(_library.playlists);
     notifyListeners();
   }

@@ -110,37 +110,9 @@ class _FromFriendsList extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final invite in invites)
-              _invitationRow(
-                context,
-                icon: Icons.groups_rounded,
-                title: context.trf('ListenInvitedYou', [invite.host.username]),
-                accept: context.tr('ListenJoin'),
-                onAccept: () {
-                  close();
-                  friends.join(invite);
-                },
-                onRemove: () => friends.dismissInvite(invite),
-              ),
-            for (final blend in blends)
-              _invitationRow(
-                context,
-                icon: Icons.join_inner_rounded,
-                title: context.trf('BlendInvitedYou', [blend.other.username]),
-                accept: context.tr('BlendAccept'),
-                onAccept: () => friends.acceptBlend(blend),
-                onRemove: () => friends.declineBlend(blend),
-              ),
-            for (final invite in playlists)
-              _invitationRow(
-                context,
-                icon: Icons.queue_music_rounded,
-                title: context.trf('PlaylistInvitedYou', [invite.owner.username, invite.name]),
-                subtitle: context.trf('TrackCount', [invite.trackCount]),
-                accept: context.tr('PlaylistJoin'),
-                onAccept: () => friends.answerPlaylistInvite(invite, join: true),
-                onRemove: () => friends.answerPlaylistInvite(invite, join: false),
-              ),
+            for (final invite in invites) _inviteRow(context, invite),
+            for (final blend in blends) _blendRow(context, blend),
+            for (final invite in playlists) _playlistRow(context, invite),
             for (final item in items) _recommendationRow(context, item),
           ],
         );
@@ -148,40 +120,91 @@ class _FromFriendsList extends StatelessWidget {
     );
   }
 
-  /// Someone's invitation, to take ([accept]) or to put away.
-  Widget _invitationRow(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    required String accept,
-    required VoidCallback onAccept,
-    required VoidCallback onRemove,
-  }) {
+  Widget _inviteRow(BuildContext context, ListeningInvite invite) {
+    final friends = context.vm.friends;
     final colors = context.colors;
     return ListTile(
       contentPadding: EdgeInsets.only(left: padding, right: padding),
       leading: CircleAvatar(
         radius: 22,
         backgroundColor: colors.accent.withValues(alpha: 0.18),
-        child: Icon(icon, color: colors.accent),
+        child: Icon(Icons.groups_rounded, color: colors.accent),
       ),
-      title: Text(title, maxLines: 2),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle,
-              style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
-            ),
+      title: Text(context.trf('ListenInvitedYou', [invite.host.username]), maxLines: 2),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FilledButton(onPressed: onAccept, child: Text(accept)),
+          FilledButton(
+            onPressed: () {
+              close();
+              friends.join(invite);
+            },
+            child: Text(context.tr('ListenJoin')),
+          ),
           IconButton(
             tooltip: context.tr('Remove'),
             iconSize: 18,
             icon: Icon(Icons.close_rounded, color: colors.textMuted),
-            onPressed: onRemove,
+            onPressed: () => friends.dismissInvite(invite),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _blendRow(BuildContext context, Blend blend) {
+    final friends = context.vm.friends;
+    final colors = context.colors;
+    return ListTile(
+      contentPadding: EdgeInsets.only(left: padding, right: padding),
+      leading: CircleAvatar(
+        radius: 22,
+        backgroundColor: colors.accent.withValues(alpha: 0.18),
+        child: Icon(Icons.join_inner_rounded, color: colors.accent),
+      ),
+      title: Text(context.trf('BlendInvitedYou', [blend.other.username]), maxLines: 2),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(onPressed: () => friends.acceptBlend(blend), child: Text(context.tr('BlendAccept'))),
+          IconButton(
+            tooltip: context.tr('Remove'),
+            iconSize: 18,
+            icon: Icon(Icons.close_rounded, color: colors.textMuted),
+            onPressed: () => friends.declineBlend(blend),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _playlistRow(BuildContext context, PlaylistInvite invite) {
+    final friends = context.vm.friends;
+    final colors = context.colors;
+    return ListTile(
+      contentPadding: EdgeInsets.only(left: padding, right: padding),
+      leading: CircleAvatar(
+        radius: 22,
+        backgroundColor: colors.accent.withValues(alpha: 0.18),
+        child: Icon(Icons.queue_music_rounded, color: colors.accent),
+      ),
+      title: Text(context.trf('PlaylistInvitedYou', [invite.owner.username, invite.name]), maxLines: 2),
+      subtitle: Text(
+        context.trf('TrackCount', [invite.trackCount]),
+        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(
+            onPressed: () => friends.answerPlaylistInvite(invite, join: true),
+            child: Text(context.tr('PlaylistJoin')),
+          ),
+          IconButton(
+            tooltip: context.tr('Remove'),
+            iconSize: 18,
+            icon: Icon(Icons.close_rounded, color: colors.textMuted),
+            onPressed: () => friends.answerPlaylistInvite(invite, join: false),
           ),
         ],
       ),

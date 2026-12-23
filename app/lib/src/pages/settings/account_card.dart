@@ -78,15 +78,16 @@ class _AccountCardState extends State<AccountCard> {
     if (mounted) setState(() {});
   }
 
-  /// A dialog of [fields] that [submit] saves, answering what is wrong with them, or null; then the notice [done].
-  /// [fields] gets what its last field's Enter does: it saves.
-  void _openSaveDialog(
+  /// Asks for a new password twice and hands it to [submit], which answers what is wrong with it, or null; then the
+  /// notice [done]. The signed-in account's Change password and an administrator's reset of another account's.
+  void _openPasswordDialog(
     BuildContext context, {
     required String title,
-    required List<Widget> Function(BuildContext dialog, void Function(String) onSubmitted) fields,
-    required Future<String?> Function() submit,
-    required String Function() done,
+    required Future<String?> Function(String password, String confirm) submit,
+    required String done,
   }) {
+    final next = TextEditingController();
+    final confirm = TextEditingController();
     String? error;
     bool busy = false;
 
@@ -94,12 +95,13 @@ class _AccountCardState extends State<AccountCard> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
+          final colors = ctx.colors;
           Future<void> save() async {
             setDialogState(() {
               busy = true;
               error = null;
             });
-            final err = await submit();
+            final err = await submit(next.text, confirm.text);
             if (err != null) {
               setDialogState(() {
                 busy = false;
@@ -107,7 +109,7 @@ class _AccountCardState extends State<AccountCard> {
               });
             } else {
               if (ctx.mounted) Navigator.of(ctx).pop();
-              if (context.mounted) context.vm.showNotice(done());
+              if (context.mounted) context.vm.showNotice(done);
             }
           }
 
@@ -122,7 +124,99 @@ class _AccountCardState extends State<AccountCard> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ...fields(ctx, (_) => busy ? null : save()),
+                    // The caret starts here, and Enter goes on to the second field, where it saves.
+                    TextField(
+                      controller: next,
+                      autofocus: true,
+                      obscureText: true,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('NewPassword'),
+                        hintText: ctx.tr('PasswordMinPlaceholder'),
+                      ),
+                    ),
+                    const SizedBox(height: Gaps.medium),
+                    TextField(
+                      controller: confirm,
+                      obscureText: true,
+                      decoration: InputDecoration(labelText: ctx.tr('PasswordConfirmPlaceholder')),
+                      onSubmitted: (_) => busy ? null : save(),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: Gaps.medium),
+                      Text(
+                        error!,
+                        style: TextStyle(color: colors.danger, fontSize: FontSizes.body),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: busy ? null : () => Navigator.of(ctx).pop(), child: Text(ctx.tr('Cancel'))),
+                PressShrink(
+                  child: FilledButton(onPressed: busy ? null : save, child: Text(ctx.tr('Save'))),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Asks for a name, starting from [current], and hands it to [submit], which answers what is wrong with it, or null;
+  /// then the notice [done] makes of it. The signed-in account's Change name and an administrator's Rename.
+  void _openNameDialog(
+    BuildContext context, {
+    required String title,
+    required String current,
+    required Future<String?> Function(String name) submit,
+    required String Function(String name) done,
+  }) {
+    final name = TextEditingController(text: current)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: current.length);
+    String? error;
+    bool busy = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> save() async {
+            setDialogState(() {
+              busy = true;
+              error = null;
+            });
+            final err = await submit(name.text);
+            if (err != null) {
+              setDialogState(() {
+                busy = false;
+                error = err;
+              });
+            } else {
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (context.mounted) context.vm.showNotice(done(name.text.trim()));
+            }
+          }
+
+          return PopScope(
+            canPop: !busy,
+            child: AppDialog(
+              title: title,
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: name,
+                      autofocus: true,
+                      maxLength: AuthRules.maxUsernameLength,
+                      decoration: InputDecoration(labelText: ctx.tr('NewUsername'), counterText: ''),
+                      onSubmitted: (_) => busy ? null : save(),
+                    ),
                     if (error != null) ...[
                       const SizedBox(height: Gaps.medium),
                       Text(
@@ -143,72 +237,6 @@ class _AccountCardState extends State<AccountCard> {
           );
         },
       ),
-    );
-  }
-
-  /// Asks for a new password twice and hands it to [submit], which answers what is wrong with it, or null; then the
-  /// notice [done]. The signed-in account's Change password and an administrator's reset of another account's.
-  void _openPasswordDialog(
-    BuildContext context, {
-    required String title,
-    required Future<String?> Function(String password, String confirm) submit,
-    required String done,
-  }) {
-    final next = TextEditingController();
-    final confirm = TextEditingController();
-    _openSaveDialog(
-      context,
-      title: title,
-      submit: () => submit(next.text, confirm.text),
-      done: () => done,
-      fields: (dialog, onSubmitted) => [
-        // The caret starts here, and Enter goes on to the second field, where it saves.
-        TextField(
-          controller: next,
-          autofocus: true,
-          obscureText: true,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: dialog.tr('NewPassword'),
-            hintText: dialog.tr('PasswordMinPlaceholder'),
-          ),
-        ),
-        const SizedBox(height: Gaps.medium),
-        TextField(
-          controller: confirm,
-          obscureText: true,
-          decoration: InputDecoration(labelText: dialog.tr('PasswordConfirmPlaceholder')),
-          onSubmitted: onSubmitted,
-        ),
-      ],
-    );
-  }
-
-  /// Asks for a name, starting from [current], and hands it to [submit], which answers what is wrong with it, or null;
-  /// then the notice [done] makes of it. The signed-in account's Change name and an administrator's Rename.
-  void _openNameDialog(
-    BuildContext context, {
-    required String title,
-    required String current,
-    required Future<String?> Function(String name) submit,
-    required String Function(String name) done,
-  }) {
-    final name = TextEditingController(text: current)
-      ..selection = TextSelection(baseOffset: 0, extentOffset: current.length);
-    _openSaveDialog(
-      context,
-      title: title,
-      submit: () => submit(name.text),
-      done: () => done(name.text.trim()),
-      fields: (dialog, onSubmitted) => [
-        TextField(
-          controller: name,
-          autofocus: true,
-          maxLength: AuthRules.maxUsernameLength,
-          decoration: InputDecoration(labelText: dialog.tr('NewUsername'), counterText: ''),
-          onSubmitted: onSubmitted,
-        ),
-      ],
     );
   }
 

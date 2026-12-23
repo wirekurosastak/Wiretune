@@ -265,7 +265,7 @@ class _TrackSliverState extends State<TrackSliver> {
     setState(() {
       final own = _own;
       if (own == null) {
-        _own = SortOrder(field, values: TrackSortField.values, startsDescending: startsDescending);
+        _own = SortOrder(field, startsDescending: startsDescending);
       } else {
         own.select(field);
       }
@@ -814,9 +814,24 @@ class TrackMenu extends StatelessWidget {
       IconData? icon,
       String text, {
       Color? color,
-      bool enabled = true,
+      bool? enabled,
       Widget? glyph,
-    }) => menuItem(context, action, icon, text, color: color, enabled: enabled, glyph: glyph);
+    }) => PopupMenuItem(
+      value: action,
+      enabled: enabled ?? true,
+      child: Row(
+        children: [
+          IconTheme.merge(
+            data: IconThemeData(size: 20, color: color ?? colors.textMuted),
+            child: glyph ?? Icon(icon),
+          ),
+          const SizedBox(width: Gaps.medium),
+          Flexible(
+            child: Text(text, style: TextStyle(color: color)),
+          ),
+        ],
+      ),
+    );
     // Moving needs the playlist in its own order; the arrows are the way to move it without dragging.
     final playlists = vm.playlists;
     final place = kind == TrackTableKind.playlist && playlists.canReorder ? playlists.positionOf(track) : null;
