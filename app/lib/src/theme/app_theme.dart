@@ -166,10 +166,21 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
       ),
     ),
     switchTheme: SwitchThemeData(
+      // One that can't be changed now is dimmed, also while it is on.
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? Colors.white : palette.textMuted,
+        (s) => s.contains(WidgetState.disabled)
+            ? palette.textDisabled
+            : s.contains(WidgetState.selected)
+            ? Colors.white
+            : palette.textMuted,
       ),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : palette.surface2),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => !s.contains(WidgetState.selected)
+            ? palette.surface2
+            : s.contains(WidgetState.disabled)
+            ? accent.withValues(alpha: 0.2)
+            : accent,
+      ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     checkboxTheme: CheckboxThemeData(
