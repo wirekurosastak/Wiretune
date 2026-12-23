@@ -518,9 +518,9 @@ class ServerClient {
     } on TimeoutException {
       throw ServerRequestException(Localizer.format('ClientTimeout', [timeout.inSeconds]));
     } on SocketException catch (e) {
-      throw ServerRequestException(
-        e.osError?.message.isNotEmpty == true ? '${e.message}: ${e.osError!.message}' : e.message,
-      );
+      // The system's reason, once: a refused connection says it in both.
+      final reason = e.osError?.message ?? '';
+      throw ServerRequestException(e.message.contains(reason) ? e.message : '${e.message}: $reason');
     } on HandshakeException catch (e) {
       throw ServerRequestException(e.message);
     } on http.ClientException catch (e) {

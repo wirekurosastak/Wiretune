@@ -52,6 +52,22 @@ void main() {
     await until(() => session.state == ServerConnectionState.connected);
   });
 
+  test('why the server is out of reach is said once, and with what the system adds to it', () async {
+    for (final (error, says) in const [
+      (SocketException('Connection refused', osError: OSError('Connection refused', 111)), 'Connection refused'),
+      (
+        SocketException("Failed host lookup: 'nas'", osError: OSError('Name or service not known', -2)),
+        "Failed host lookup: 'nas': Name or service not known",
+      ),
+      (SocketException('Closed'), 'Closed'),
+    ]) {
+      final session = ServerSession(library, testRepository(), ServerClient(MockClient((_) => throw error)));
+      addTearDown(session.dispose);
+      await session.connect('http://nas:5200');
+      expect(session.statusMessage, endsWith(' $says'));
+    }
+  });
+
   test('offline mode leaves the server alone, and says nothing of it, until it is turned off', () async {
     final saved = ServerSession.firstRetry;
     ServerSession.firstRetry = const Duration(milliseconds: 20);
