@@ -129,8 +129,6 @@ Future<void> main() async {
     vm.audioEngine.setStreamCache(cache);
     unawaited(platform.excludeFromBackup(cache.workDirectory));
     unawaited(platform.excludeFromBackup(cache.directory).then((_) => cache.start()));
-    // Where a phone's cache was until it moved into the app's storage.
-    if (platform.isAndroid) unawaited(StreamCache.removeFolder(p.join(vm.downloadService.directory, 'Cache')));
   }
 
   // A failed command (locked database, full disk, ...) must not take the whole player down: log it with its stack

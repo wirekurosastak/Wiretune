@@ -177,7 +177,6 @@ const Map<String, (String, String, String)> allStrings = {
   'FooterLocalAndServer': ('({0} helyi, {1} szerver)', '({0} local, {1} server)', '({0} lokal, {1} Server)'),
   'FooterServerOnly': ('({0} szerver)', '({0} server)', '({0} Server)'),
   'FooterLocalOnly': ('({0} helyi)', '({0} local)', '({0} lokal)'),
-  'FooterLoading': ('Könyvtár betöltése…', 'Loading library…', 'Bibliothek wird geladen …'),
   'FooterScanning': ('Könyvtár beolvasása…', 'Scanning library…', 'Bibliothek wird eingelesen …'),
   'FooterNoTracks': ('Nincs elérhető szám', 'No tracks available', 'Keine Titel verfügbar'),
 
@@ -645,7 +644,6 @@ const Map<String, (String, String, String)> allStrings = {
     "The account's favorites, play counts, playlists and hidden items go with it. This can't be undone.",
     'Die Favoriten, Wiedergabezahlen, Playlists und ausgeblendeten Inhalte des Kontos werden mitgelöscht. Das lässt sich nicht rückgängig machen.',
   ),
-  'StatusStarting': ('Indítás…', 'Starting…', 'Wird gestartet …'),
   'StartupError': ('Indítási hiba: {0}', 'Startup error: {0}', 'Startfehler: {0}'),
   'BadgeConnected': ('Csatlakoztatva', 'Connected', 'Verbunden'),
   'BadgeOnline': ('Online', 'Online', 'Online'),
