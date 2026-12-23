@@ -91,7 +91,7 @@ Future<void> main() async {
       kind: _deviceKind(platform),
       // A computer goes by its host name; a phone's is "localhost", so it goes by "Phone" until it is given a name.
       name: platform.isDesktop ? Platform.localHostname : '',
-      network: platform.isAndroid || platform.isIOS ? _network() : null,
+      network: platform.isAndroid || platform.isIOS ? _network : null,
     ),
     updateCheck: updateInstaller == null ? null : UpdateCheck(),
     updateInstaller: updateInstaller,

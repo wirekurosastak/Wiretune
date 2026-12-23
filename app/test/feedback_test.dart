@@ -172,7 +172,7 @@ void main() {
       TestSupport.createEngine(driver),
       lib,
       session,
-      capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: network.stream),
+      capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: () => network.stream),
     );
     addTearDown(vm.dispose);
     await session.login('owner', 'password', true); // stays signed in

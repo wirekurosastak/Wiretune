@@ -42,8 +42,8 @@ class DeviceCapabilities {
   final DeviceKind kind;
   final String name;
 
-  /// The network the device is on, now and whenever that changes (phones and tablets); null where it isn't followed.
-  final Stream<Network>? network;
+  /// The network the device is on, from what it is now to each change (phones and tablets); null where it isn't followed.
+  final Stream<Network> Function()? network;
 }
 
 /// A short message that needs no answer: a change that wasn't made, one the server turned down, something that went
@@ -679,6 +679,8 @@ class MainViewModel extends ChangeNotifier {
     if (!FolderWatch.isSupported && DateTime.now().difference(_localFolderRead) > const Duration(minutes: 1)) {
       unawaited(_readLocalFolder());
     }
+    // Asked again: an iPhone isn't told of a change while the app is in the background.
+    if (_networks != null) _listenToNetwork();
     await session.resume();
   }
 
@@ -999,6 +1001,12 @@ class MainViewModel extends ChangeNotifier {
   StreamSubscription<Network>? _networks;
   Timer? _goingOffline;
 
+  /// Follows the network from what it is now.
+  void _listenToNetwork() {
+    unawaited(_networks?.cancel());
+    _networks = capabilities.network?.call().listen(_followNetwork);
+  }
+
   /// How long the device has to be without a network for offline mode: between Wi-Fi and mobile data there is none for a
   /// moment. Tests shorten it.
   static Duration networkGap = const Duration(seconds: 3);
@@ -1013,11 +1021,11 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void _followNetwork(Network network) {
-    final starting = _network == null;
+    final before = _network;
     _network = network;
     _goingOffline?.cancel();
     if (network == Network.none) {
-      _goingOffline = Timer(starting ? Duration.zero : networkGap, () {
+      _goingOffline = Timer(before == null ? Duration.zero : networkGap, () {
         if (!session.usesServer || session.isOfflineMode) return;
         unawaited(session.setOfflineMode(true, byItself: true));
         showNotice(Localizer.get('OfflineModeNoNetwork'));
@@ -1033,7 +1041,10 @@ class MainViewModel extends ChangeNotifier {
     final mobile = network == Network.mobile;
     downloadService.isOnMobileData = mobile;
     audioEngine.cachesOriginals = !mobile;
-    if (mobile && !_mobileQualityChosen && session.usesServer && !session.isOfflineMode) asksMobileQuality = true;
+    // Not again for the same network, asked each time the app comes back.
+    if (mobile && before != Network.mobile && !_mobileQualityChosen && session.usesServer && !session.isOfflineMode) {
+      asksMobileQuality = true;
+    }
     _applyStreamingQuality();
   }
 
@@ -1290,7 +1301,7 @@ class MainViewModel extends ChangeNotifier {
     updates.start();
 
     // Before connecting: signed in, the downloads start, and music streams.
-    _networks = capabilities.network?.listen(_followNetwork);
+    _listenToNetwork();
     if (session.usesServer) await session.connect();
 
     // With nothing to play, or only a server that wants a sign-in, the sign-in screen comes first.
