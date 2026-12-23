@@ -292,6 +292,11 @@ class PlayerViewModel extends ChangeNotifier {
       return;
     }
 
+    _moveLocal(oldIndex, newIndex);
+  }
+
+  void _moveLocal(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
     if (oldIndex >= _playbackQueue.length || newIndex >= _playbackQueue.length) return;
 
     final track = _playbackQueue.removeAt(oldIndex);
@@ -419,6 +424,10 @@ class PlayerViewModel extends ChangeNotifier {
       _sendRemote(const RemoteCommand(RemoteAction.clearQueue));
       return;
     }
+    _clearLocal();
+  }
+
+  void _clearLocal() {
     final current =
         _currentTrack ?? (_queueIndex >= 0 && _queueIndex < _playbackQueue.length ? _playbackQueue[_queueIndex] : null);
     _queueRun++;
@@ -1817,11 +1826,11 @@ class PlayerViewModel extends ChangeNotifier {
       case RemoteAction.playIndex:
         if (command.index < _playbackQueue.length) _playAt(command.index);
       case RemoteAction.moveTrack:
-        moveQueueTrack(command.index, command.toIndex);
+        _moveLocal(command.index, command.toIndex);
       case RemoteAction.removeTrack:
         if (command.index >= 0 && command.index < _playbackQueue.length) _removeAt(command.index);
       case RemoteAction.clearQueue:
-        clearQueue();
+        _clearLocal();
       case RemoteAction.playNext || RemoteAction.addToQueue:
         // The tracks this library has, in their order; one it lacks is left out.
         _queueLocal(resolve(command.trackIds), next: command.action == RemoteAction.playNext);
