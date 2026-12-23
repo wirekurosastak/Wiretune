@@ -820,7 +820,7 @@ class _TrackTab extends StatelessWidget {
                         child: track == null
                             ? null
                             : preview != null
-                            ? PlayerTags(track: track, fontSize: FontSizes.caption)
+                            ? PlayerTags(track: track, format: track.format, fontSize: FontSizes.caption)
                             // A tap tells more: the file and the way it takes to the speakers.
                             : Semantics(
                                 button: true,
@@ -829,7 +829,11 @@ class _TrackTab extends StatelessWidget {
                                   onTap: () => showTrackInfo(context),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(vertical: 8),
-                                    child: PlayerTags(track: track, fontSize: FontSizes.caption),
+                                    child: PlayerTags(
+                                      track: track,
+                                      format: player.playingFormat ?? track.format,
+                                      fontSize: FontSizes.caption,
+                                    ),
                                   ),
                                 ),
                               ),

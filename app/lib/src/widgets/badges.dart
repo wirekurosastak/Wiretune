@@ -61,15 +61,17 @@ class QualityTag extends StatelessWidget {
 /// colours where the quality's tag doesn't say it already (a lossy file's does: "MP3 320kbps"). Where room is short the
 /// quality's tag ends in an ellipsis.
 class PlayerTags extends StatelessWidget {
-  const PlayerTags({super.key, required this.track, this.fontSize = FontSizes.tag});
+  const PlayerTags({super.key, required this.track, required this.format, this.fontSize = FontSizes.tag});
 
   final Track track;
+
+  /// What it plays as.
+  final AudioFormat format;
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final bpm = track.bpm;
-    final format = track.format;
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,

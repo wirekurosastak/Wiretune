@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../localization/localizer.dart';
+import '../models/audio_format.dart';
 import '../models/library_models.dart';
 import '../services/download_service.dart';
 import '../services/stream_cache.dart';
@@ -204,7 +205,7 @@ class WiretuneAudioEngine {
       processing = Localizer.format('SignalProcessingEqualizer', [processing]);
     }
     final access = Localizer.get(_isExclusiveMode ? 'SignalAccessExclusive' : 'SignalAccessShared');
-    final converted = _converted(track);
+    final converted = _playingAs;
     final transport = converted != null
         ? Localizer.format('SignalTransportServerConverted', [converted.kbps])
         : Localizer.get(
@@ -237,6 +238,14 @@ class WiretuneAudioEngine {
 
   /// Whether [track] comes over the network now: it [streams], and the [StreamCache] hasn't kept it yet.
   bool fetches(Track track) => streams(track) && !_isKept(track, _converted(track));
+
+  /// What the current track and the next one were asked for in; the quality chosen since holds from the one after.
+  StreamingQuality? _playingAs, _nextAs;
+
+  /// What the current track plays as: its file, or what the server converts it to.
+  AudioFormat? get playingFormat => _playingAs == null
+      ? _currentTrack?.format
+      : AudioFormat(codec: 'OPUS', sampleRate: 48000, isLossless: false, bitrateKbps: _playingAs!.kbps);
 
   /// The quality [track] is converted to ([isConverted]); null for its file as it is.
   StreamingQuality? _converted(Track track) {
@@ -305,6 +314,7 @@ class WiretuneAudioEngine {
   Future<void> playTrack(Track track, {Duration start = Duration.zero}) async {
     final request = ++_request;
     _currentTrack = track;
+    _playingAs = _converted(track);
     trackChanged.emit(track);
 
     // A downloaded copy or a track the cache has kept needs no token, and must not wait for a server that may be out of
@@ -314,7 +324,7 @@ class WiretuneAudioEngine {
       if (request != _request || _disposed) return;
     }
 
-    final source = _resolveSource(track);
+    final source = _resolveSource(track, _playingAs);
     if (source == null || source.isEmpty) {
       playbackFailed.emit(Localizer.format('EngineNoSource', [track.title]));
       return;
@@ -341,7 +351,8 @@ class WiretuneAudioEngine {
       await _refreshStreamToken();
       if (_disposed || !identical(track, _nextTrack)) return;
     }
-    final source = track == null ? null : _resolveSource(track);
+    _nextAs = track == null ? null : _converted(track);
+    final source = track == null ? null : _resolveSource(track, _nextAs);
     if (source == _nextSource) return;
     _nextSource = source;
     await _driver.setNext(source);
@@ -351,8 +362,7 @@ class WiretuneAudioEngine {
   void _finishCaching(Track? track) {
     final cache = _streamCache;
     if (track == null || cache == null || !streams(track)) return;
-    final converted = _converted(track);
-    unawaited(cache.finish(cacheKey(track, converted), _cacheExtension(track, converted)));
+    unawaited(cache.finish(cacheKey(track, _playingAs), _cacheExtension(track, _playingAs)));
   }
 
   void _onAdvanced() {
@@ -361,6 +371,7 @@ class WiretuneAudioEngine {
     _finishCaching(_currentTrack);
     _request++;
     _currentTrack = track;
+    _playingAs = _nextAs;
     _nextTrack = null;
     _nextSource = null;
     WiretuneLog.info('AudioEngine', "Gapless: '${track.artist} - ${track.title}' (${track.format.tagSpec})");
@@ -531,11 +542,14 @@ class WiretuneAudioEngine {
     final device = _currentDevice;
     if (device == null) return;
 
+    // As it was before: Linux's sound server pauses the players of an output that goes, as one taken exclusively does.
+    final playing = state == PlaybackState.playing;
     await _driver.initialize(device, exclusive: _isExclusiveMode, bitPerfect: _isBitPerfect);
 
     final track = _currentTrack;
-    if (track != null && state == PlaybackState.playing) {
-      final source = _resolveSource(track);
+    if (track != null && playing) {
+      _playingAs = _converted(track);
+      final source = _resolveSource(track, _playingAs);
       if (source != null) {
         await _driver.play(source, track.format, currentPosition);
         _nextSource = null;
@@ -556,14 +570,13 @@ class WiretuneAudioEngine {
   }
 
   /// The file path of a local track; for a server track the downloaded copy, or else the stream URL with the stream
-  /// token appended (through the [StreamCache], which gives its kept copy once it has one).
-  String? _resolveSource(Track track) {
+  /// token appended (through the [StreamCache], which gives its kept copy once it has one), [converted] to a quality.
+  String? _resolveSource(Track track, StreamingQuality? converted) {
     final url = track.streamUrl;
     if (url == null || url.isEmpty) return track.filePath.isEmpty ? null : track.filePath;
     final copy = _offlineCopy?.call(track);
     if (copy != null) return copy;
     final token = _streamToken;
-    final converted = _converted(track);
     final convert = converted == null ? null : 'format=opus&bitrate=${converted.kbps}';
     final query = [?convert, if (token != null) 'token=${Uri.encodeQueryComponent(token)}'];
     final upstream = query.isEmpty ? url : '$url${url.contains('?') ? '&' : '?'}${query.join('&')}';

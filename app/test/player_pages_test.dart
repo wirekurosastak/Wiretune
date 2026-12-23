@@ -1169,6 +1169,26 @@ void main() {
     expect(vm.nowPlayingTab, NowPlayingTab.queue, reason: 'the swipe took the row, not the tab');
   });
 
+  testWidgets("the player's tag says what plays: a lower streaming quality, not the file's", (tester) async {
+    AppPlatform.forTesting(system: 'macos'); // whose window has no buttons of the app's own
+    final vm = await pumpApp(tester, const Size(1400, 900), createWithServer);
+    final track = vm.library.getTrack('s1')!;
+    final tag = find.descendant(of: find.byType(WidePlayerBar), matching: find.byType(QualityTag));
+    Future<void> play() async {
+      vm.player.playQueue([track]);
+      await tester.runAsync(pumpEventQueue);
+      await settle(tester);
+    }
+
+    await play();
+    expect(tester.widget<QualityTag>(tag).spec, track.format.tagSpec);
+    vm.streamingQuality = StreamingQuality.dataSaver;
+    await settle(tester);
+    expect(tester.widget<QualityTag>(tag).spec, track.format.tagSpec, reason: 'from the next track on');
+    await play();
+    expect(tester.widget<QualityTag>(tag).spec, 'OPUS 48kbps');
+  });
+
   testWidgets("the player bar's cover follows the track that plays, without the mouse over it", (tester) async {
     final vm = await pumpApp(tester, const Size(1400, 900));
     final tracks = vm.library.tracks;

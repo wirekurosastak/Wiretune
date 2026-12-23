@@ -56,6 +56,7 @@ class WidePlayerBar extends StatelessWidget {
         listenable: player,
         builder: (context, _) {
           final track = player.currentTrack;
+          final format = player.playingFormat;
           Widget artist(Track track) => Tooltip(
             message: track.artist,
             child: ArtistLinks(
@@ -219,18 +220,18 @@ class WidePlayerBar extends StatelessWidget {
                               ),
                             ),
                           // The quality's tag alone, to keep the bar calm; its tooltip tells the bitrate and the BPM.
-                          if (showTag) ...[
+                          if (showTag && format != null) ...[
                             ConstrainedBox(
                               constraints: BoxConstraints(maxWidth: room),
                               // A click tells more: the file and the way it takes to the speakers.
                               child: GestureDetector(
                                 onTap: () => showTrackInfo(context),
                                 child: QualityTag(
-                                  tier: track.format.tier,
-                                  spec: track.format.tagSpec,
+                                  tier: format.tier,
+                                  spec: format.tagSpec,
                                   details: [
-                                    if (PlayerTags.bitrateShown(track.format))
-                                      context.trf('BitrateKbps', [track.format.bitrateKbps]),
+                                    if (PlayerTags.bitrateShown(format))
+                                      context.trf('BitrateKbps', [format.bitrateKbps]),
                                     if (track.bpm case final bpm? when bpm > 0) '$bpm BPM',
                                   ].join(' · '),
                                 ),

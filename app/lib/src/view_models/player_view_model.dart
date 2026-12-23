@@ -68,6 +68,7 @@ class PlayerViewModel extends ChangeNotifier {
         notifyListeners();
       }),
       _engine.exclusiveModeChanged.listen((_) => notifyListeners()),
+      _engine.outputMeasured.listen((_) => notifyListeners()),
       _engine.spectrumDataAvailable.listen((bands) {
         if (_state == PlaybackState.playing && !isRemote) spectrum.value = bands;
       }),
@@ -128,6 +129,9 @@ class PlayerViewModel extends ChangeNotifier {
     if (remote == null || remote.track == null) return PlaybackState.stopped;
     return remote.playing ? PlaybackState.playing : PlaybackState.paused;
   }
+
+  /// What the current track plays as (on another device, its file's format): a lower streaming quality is another one.
+  AudioFormat? get playingFormat => (isRemote ? null : _engine.playingFormat) ?? currentTrack?.format;
 
   /// The playback position; updated several times a second, so it has its own notifier.
   final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);

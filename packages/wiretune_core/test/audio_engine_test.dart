@@ -10,6 +10,15 @@ import 'package:wiretune_core/wiretune_core.dart';
 
 import 'support.dart';
 
+/// As on Linux, whose sound server pauses the players of an output that goes: one taken exclusively does.
+class _PausedByTheSystem extends FakeAudioDriver {
+  @override
+  Future<void> initialize(AudioOutputDevice device, {required bool exclusive, required bool bitPerfect}) async {
+    if (exclusive && state == PlaybackState.playing) await pause();
+    await super.initialize(device, exclusive: exclusive, bitPerfect: bitPerfect);
+  }
+}
+
 void main() {
   setUpAll(useTempDataDirectory);
   setUp(() => Localizer.instance.setLanguage('en'));
@@ -441,6 +450,19 @@ void main() {
       expect(driver.lastSource, 'http://server/api/stream/s?format=opus&bitrate=96');
     });
 
+    test('holds from the next track on, and what plays says what it plays as', () async {
+      final (_, engine) = engineWithToken();
+      final (first, second) = (TestSupport.makeServerTrack('a', 'First'), TestSupport.makeServerTrack('b', 'Second'));
+      await engine.playTrack(first);
+      await engine.setStreamingQuality(StreamingQuality.dataSaver);
+      expect(engine.playingFormat, first.format);
+      expect(engine.signalPathDescription, isNot(contains('Opus')));
+
+      await engine.playTrack(second);
+      expect(engine.playingFormat?.tagSpec, 'OPUS 48kbps');
+      expect(engine.signalPathDescription, contains('Opus, 48 kbps'));
+    });
+
     test('leaves local files, downloaded copies and bit-perfect output alone', () async {
       final (driver, engine) = engineWithToken();
       await engine.setStreamingQuality(StreamingQuality.dataSaver);
@@ -501,6 +523,21 @@ void main() {
       expect(driver.playCalls, plays, reason: 'the track that plays is not restarted');
     });
   });
+
+  test(
+    'music plays on as its output is taken exclusively, though the system pauses it for the output that went',
+    () async {
+      final driver = _PausedByTheSystem();
+      final engine = TestSupport.createEngine(driver);
+      await engine.playTrack(TestSupport.makeTrack('l', 'Local'));
+      await engine.setExclusiveMode(true);
+      expect((driver.isExclusive, driver.state), (true, PlaybackState.playing));
+
+      await engine.pause();
+      await engine.setExclusiveMode(false);
+      expect(driver.state, PlaybackState.paused, reason: 'paused before, and after');
+    },
+  );
 
   test('a track without a source is reported, not played', () async {
     final driver = FakeAudioDriver();
