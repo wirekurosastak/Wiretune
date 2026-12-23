@@ -261,6 +261,44 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
+/// A setting that is on or off: its name with what it does under it, and its switch at the right end. Without
+/// [onChanged] it can't be changed now, and is dimmed.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.title, required this.hint, required this.value, required this.onChanged});
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final off = onChanged == null;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: off ? colors.textMuted : colors.textMain,
+                ),
+              ),
+              Text(hint, style: TextStyle(fontSize: 12, color: colors.textMuted)),
+            ],
+          ),
+        ),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    );
+  }
+}
+
 /// A text field with its buttons, which take the field's height: side by side while the field keeps room for a path
 /// next to them, otherwise under the field, at its right end.
 class _FieldRow extends StatelessWidget {
@@ -1066,24 +1104,21 @@ class _DownloadsCard extends StatelessWidget {
           ),
           _StatusLine(downloads.statusText, isError: downloads.hasError),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('DownloadsSyncMode'),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
-                    ),
-                    Text(context.tr('DownloadsSyncModeHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
-                  ],
-                ),
-              ),
-              Switch(value: downloads.isSyncModeEnabled, onChanged: (v) => downloads.setSyncModeEnabled(v)),
-            ],
+          _SwitchRow(
+            title: context.tr('DownloadsSyncMode'),
+            hint: context.tr('DownloadsSyncModeHint'),
+            value: downloads.isSyncModeEnabled,
+            onChanged: downloads.setSyncModeEnabled,
           ),
-
+          if (context.vm.hasMobileData) ...[
+            const SizedBox(height: 14),
+            _SwitchRow(
+              title: context.tr('DownloadsSyncOnMobileData'),
+              hint: context.tr('DownloadsSyncOnMobileDataHint'),
+              value: downloads.isSyncOnMobileDataEnabled,
+              onChanged: downloads.isSyncModeEnabled ? downloads.setSyncOnMobileDataEnabled : null,
+            ),
+          ],
           if (downloads.hasAnything) ...[
             const SizedBox(height: 14),
             Align(

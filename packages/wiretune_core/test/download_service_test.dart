@@ -26,6 +26,9 @@ class FakeServer {
   /// The next stream breaks off after this many bytes.
   int? cutAfter;
 
+  /// The next stream sends half of the file, and the rest when this completes.
+  Completer<void>? holdHalfway;
+
   /// The cover route answers with an error.
   bool coversFail = false;
 
@@ -67,7 +70,17 @@ class FakeServer {
       final rest = bytes.sublist(start);
       final cut = cutAfter;
       cutAfter = null;
-      final stream = cut == null
+      final hold = holdHalfway;
+      holdHalfway = null;
+      Stream<List<int>> halves(Completer<void> hold) async* {
+        yield rest.sublist(0, rest.length ~/ 2);
+        await hold.future;
+        yield rest.sublist(rest.length ~/ 2);
+      }
+
+      final stream = hold != null
+          ? halves(hold)
+          : cut == null
           ? Stream.value(rest)
           : Stream<List<int>>.fromIterable([rest.sublist(0, cut)]).followedBy(http.ClientException('Connection reset'));
       return http.StreamedResponse(
@@ -261,6 +274,161 @@ void main() {
     downloads.isOnMobileData = false;
     await until(() => downloads.doneCount == 3);
     expect(downloads.isWaitingForWifi, isFalse);
+  });
+
+  /// A player on mobile data that downloaded an artist's one album, whose second, 'c1', the server has just got.
+  Future<Player> withNewAlbumOnMobileData({LibraryRepository? repo, bool syncOnMobileData = false}) async {
+    server.add(serverTrack('a1', 'One', 'Album A'), audio(1));
+    final player = await signedIn(repo: repo);
+    final downloads = player.downloads..setSyncOnMobileDataEnabled(syncOnMobileData);
+    downloads.setArtistDownloaded(player.library.getArtistByName('Artist')!.id, true);
+    await until(() => downloads.doneCount == 1);
+    downloads.isOnMobileData = true;
+    server.add(serverTrack('c1', 'Three', 'Album C'), audio(4));
+    await player.session.refreshLibrary();
+    return player;
+  }
+
+  test('sync on mobile data too: what the choices bring on their own is fetched there as well', () async {
+    final player = await withNewAlbumOnMobileData(syncOnMobileData: true);
+    await until(() => player.downloads.doneCount == 2);
+    expect(player.downloads.isWaitingForWifi, isFalse);
+    expect(player.downloads.isOnMobileData, isTrue);
+  });
+
+  test('sync on mobile data applies at once: on, the waiting tracks come; off, no further one does', () async {
+    final player = await withNewAlbumOnMobileData();
+    final downloads = player.downloads;
+    await settle();
+    expect(downloads.doneCount, 1, reason: 'off by default');
+    expect((downloads.isWaitingForWifi, downloads.waitingForWifiCount), (true, 1));
+
+    downloads.setSyncOnMobileDataEnabled(true);
+    await until(() => downloads.doneCount == 2);
+    expect((downloads.isWaitingForWifi, downloads.waitingForWifiCount), (false, 0));
+
+    downloads.setSyncOnMobileDataEnabled(false);
+    server
+      ..add(serverTrack('d1', 'Four', 'Album D'), audio(5))
+      ..add(serverTrack('d2', 'Five', 'Album D', number: 2), audio(6));
+    await player.session.refreshLibrary();
+    await settle();
+    expect((downloads.doneCount, downloads.wantedCount), (2, 4));
+    expect((downloads.isWaitingForWifi, downloads.waitingForWifiCount), (true, 2));
+
+    // One of them asked for by hand is fetched, and only the other still waits.
+    downloads.setTrackDownloaded('d2', true);
+    await until(() => downloads.doneCount == 3);
+    await until(() => downloads.isWaitingForWifi);
+    expect(downloads.waitingForWifiCount, 1);
+    expect(downloads.stateOf(player.library.getTrack('d1')!), DownloadState.queued);
+  });
+
+  test('sync on mobile data is kept across a restart, off until it is chosen', () async {
+    final repo = testRepository();
+    final first = await withNewAlbumOnMobileData(repo: repo);
+    expect(first.downloads.isSyncOnMobileDataEnabled, isFalse);
+    first.downloads.setSyncOnMobileDataEnabled(true);
+    await until(() => first.downloads.doneCount == 2);
+    first.close();
+    players.remove(first);
+
+    final again = await signedIn(repo: repo);
+    expect(again.downloads.isSyncOnMobileDataEnabled, isTrue);
+    again.downloads.isOnMobileData = true;
+    server.add(serverTrack('d1', 'Four', 'Album D'), audio(5));
+    await again.session.refreshLibrary();
+    await until(() => again.downloads.doneCount == 3);
+
+    again.downloads.setSyncOnMobileDataEnabled(false);
+    again.close();
+    players.remove(again);
+    final third = await Player.start(server, directory, repo: repo);
+    players.add(third);
+    expect(third.downloads.isSyncOnMobileDataEnabled, isFalse);
+  });
+
+  for (final (what, stop) in <(String, void Function(DownloadService))>[
+    ('leaving Wi-Fi', (d) => d.isOnMobileData = true),
+    (
+      'turning sync on mobile data off',
+      (d) => d
+        ..isOnMobileData = true
+        ..setSyncOnMobileDataEnabled(false),
+    ),
+  ]) {
+    test('$what stops the download under way that nobody asked for by hand; Wi-Fi continues it', () async {
+      final player = await signedIn();
+      final downloads = player.downloads..setSyncOnMobileDataEnabled(what.startsWith('turning'));
+      server.add(serverTrack('a1', 'One', 'Album A'), audio(1));
+      await player.session.refreshLibrary();
+      downloads.setArtistDownloaded(player.library.getArtistByName('Artist')!.id, true);
+      await until(() => downloads.doneCount == 1);
+
+      final hold = server.holdHalfway = Completer<void>();
+      server.add(serverTrack('c1', 'Three', 'Album C'), audio(4));
+      await player.session.refreshLibrary();
+      await until(() => downloads.currentProgress == 0.5);
+      stop(downloads);
+      hold.complete();
+      await until(() => downloads.isWaitingForWifi);
+      expect((downloads.doneCount, downloads.waitingForWifiCount), (1, 1));
+      expect(downloads.errorMessage, isNull);
+
+      downloads.isOnMobileData = false;
+      await until(() => downloads.doneCount == 2);
+      expect(server.streamRequests.last.headers['Range'], 'bytes=25000-');
+      expect(File(downloads.localCopy(player.library.getTrack('c1')!)!).readAsBytesSync(), audio(4));
+    });
+  }
+
+  test('a download asked for by hand goes on when the phone leaves Wi-Fi', () async {
+    server.add(serverTrack('a1', 'One', 'Album A'), audio(1));
+    final player = await signedIn();
+    final downloads = player.downloads;
+    final hold = server.holdHalfway = Completer<void>();
+    downloads.setTrackDownloaded('a1', true);
+    await until(() => downloads.currentProgress == 0.5);
+    downloads.isOnMobileData = true;
+    hold.complete();
+    await until(() => downloads.doneCount == 1);
+    expect(server.streamRequests, hasLength(1));
+  });
+
+  test('turning sync off on mobile data drops what waits for Wi-Fi instead of fetching it there', () async {
+    final player = await withNewAlbumOnMobileData();
+    final downloads = player.downloads;
+    await settle();
+    final requests = server.streamRequests.length;
+    downloads.setSyncModeEnabled(false);
+    await settle();
+    expect(server.streamRequests, hasLength(requests));
+    expect((downloads.doneCount, downloads.wantedCount), (1, 1));
+    expect(downloads.isWaitingForWifi, isFalse);
+  });
+
+  test('a download that failed and now waits for Wi-Fi, or is removed, no longer shows its error', () async {
+    server.add(serverTrack('a1', 'One', 'Album A'), audio(1));
+    final player = await signedIn();
+    final downloads = player.downloads;
+    downloads.setArtistDownloaded(player.library.getArtistByName('Artist')!.id, true);
+    await until(() => downloads.doneCount == 1);
+
+    // The Wi-Fi goes in the middle of a download.
+    server
+      ..cutAfter = 1000
+      ..add(serverTrack('c1', 'Three', 'Album C'), audio(4));
+    await player.session.refreshLibrary();
+    await until(() => downloads.errorMessage != null);
+    downloads.isOnMobileData = true;
+    await until(() => downloads.isWaitingForWifi);
+    expect(downloads.errorMessage, isNull);
+
+    server.cutAfter = 1000;
+    downloads.setTrackDownloaded('c1', true);
+    await until(() => downloads.errorMessage != null);
+    downloads.removeAll();
+    await until(() => downloads.errorMessage == null);
   });
 
   test('a playlist and the favourites keep their copies in step; unmarking deletes them', () async {

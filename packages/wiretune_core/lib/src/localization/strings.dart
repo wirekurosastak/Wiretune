@@ -1068,6 +1068,16 @@ const Map<String, (String, String, String)> allStrings = {
     'Automatically downloads new albums and tracks for downloaded artists and lists.',
     'Lädt neue Alben und Titel für heruntergeladene Künstler und Listen automatisch herunter.',
   ),
+  'DownloadsSyncOnMobileData': (
+    'Szinkronizálás mobilneten is',
+    'Sync on mobile data too',
+    'Auch im Mobilfunknetz synchronisieren',
+  ),
+  'DownloadsSyncOnMobileDataHint': (
+    'Kikapcsolva az új számok megvárják a Wi-Fit.',
+    'When off, new tracks wait for Wi-Fi.',
+    'Wenn aus, warten neue Titel auf WLAN.',
+  ),
   'DownloadsListProgress': (
     '{0} / {1} letöltve – kattints az eltávolításhoz',
     '{0} of {1} downloaded – click to remove',

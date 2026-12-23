@@ -84,6 +84,10 @@ class DownloadsViewModel extends ChangeNotifier {
 
   void setSyncModeEnabled(bool enabled) => _downloads.setSyncModeEnabled(enabled);
 
+  bool get isSyncOnMobileDataEnabled => _downloads.isSyncOnMobileDataEnabled;
+
+  void setSyncOnMobileDataEnabled(bool enabled) => _downloads.setSyncOnMobileDataEnabled(enabled);
+
   /// "1.4 GB on this device" (with the language's decimal separator).
   String get sizeText {
     final (amount, unit) = sizeOf(_downloads.bytesOnDisk);
@@ -110,7 +114,7 @@ class DownloadsViewModel extends ChangeNotifier {
     }
     if (_downloads.isWaitingForServer) return Localizer.format('DownloadsWaiting', [wantedCount - downloadedCount]);
     if (_downloads.isWaitingForWifi) {
-      return Localizer.format('DownloadsWaitingForWifi', [wantedCount - downloadedCount]);
+      return Localizer.format('DownloadsWaitingForWifi', [_downloads.waitingForWifiCount]);
     }
     if (wantedCount == 0) return Localizer.get('DownloadsNone');
     return Localizer.format('DownloadsUpToDate', [downloadedCount]);

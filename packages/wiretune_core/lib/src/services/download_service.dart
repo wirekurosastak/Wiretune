@@ -38,7 +38,7 @@ enum DownloadState {
 /// outside Wiretune comes back. With sync off, a download gets what it covers then, and nothing more is fetched on its
 /// own. Copies are downloaded again when the server's file changes, and deleted as soon as nothing wants them any more.
 /// One file is downloaded at a time, and only while signed in. On mobile data only what a choice covered when it was
-/// made is fetched ([isOnMobileData]).
+/// made is fetched, unless sync runs there too ([isSyncOnMobileDataEnabled]).
 ///
 /// A copy is a readable file in [directory], `Album artist/Album/01 - Title.flac`, its name made of the tags with
 /// anything a file system or another device could trip on taken out, so no ID or tag a server sends can lead outside
@@ -55,6 +55,7 @@ class DownloadService {
 
   static const String _choicesPreference = 'downloads';
   static const String _syncModePreference = 'download_sync_mode';
+  static const String _syncOnMobileDataPreference = 'download_sync_mobile_data';
 
   static const Duration _firstRetry = Duration(seconds: 15);
   static const Duration _lastRetry = Duration(minutes: 10);
@@ -73,6 +74,7 @@ class DownloadService {
   bool _initialized = false;
   bool _disposed = false;
   bool _syncModeEnabled = true;
+  bool _syncOnMobileDataEnabled = false;
 
   _Choices _choices = _Choices();
 
@@ -175,18 +177,24 @@ class DownloadService {
 
   void setSyncModeEnabled(bool enabled) {
     if (_syncModeEnabled == enabled) return;
+    // Off, only what is still to come of what was chosen by hand is fetched. On, the choices decide.
     _syncModeEnabled = enabled;
-    // Off: from now on only what is still to come for the present choices is fetched. On: the choices decide.
-    if (!enabled) {
-      _choices.pending
-        ..clear()
-        ..addAll(_covered().keys.where((id) => !_hasCurrentCopy(id)));
-    }
     _library.setPreference(_syncModePreference, enabled ? '1' : '0');
-    _saveChoices();
     _refreshWanted();
     changed.emit(null);
     _schedule();
+  }
+
+  /// Whether sync also runs on mobile data. Off (the default), what the choices bring on their own (a new album of a
+  /// downloaded artist, a file that changed on the server) waits there for Wi-Fi. What was chosen by hand is fetched on
+  /// any network.
+  bool get isSyncOnMobileDataEnabled => _syncOnMobileDataEnabled;
+
+  void setSyncOnMobileDataEnabled(bool enabled) {
+    if (_syncOnMobileDataEnabled == enabled) return;
+    _syncOnMobileDataEnabled = enabled;
+    _library.setPreference(_syncOnMobileDataPreference, enabled ? '1' : '0');
+    _onNetworkRuleChanged();
   }
 
   /// Forgets every choice and deletes every copy (also what a sign-out does).
@@ -275,19 +283,33 @@ class DownloadService {
   /// Downloads are waiting because the server cannot be reached or nobody is signed in.
   bool get isWaitingForServer => doneCount < wantedCount && !_session.isLoggedIn;
 
-  /// Whether the device is on mobile data. There only what was chosen by hand is fetched: what the choices bring on
-  /// their own (a new album of a downloaded artist, a file that changed on the server) waits for Wi-Fi.
+  /// Whether the device is on mobile data ([isSyncOnMobileDataEnabled]).
   bool get isOnMobileData => _onMobileData;
   bool _onMobileData = false;
   set isOnMobileData(bool value) {
     if (_onMobileData == value) return;
     _onMobileData = value;
+    _onNetworkRuleChanged();
+  }
+
+  /// Another network, or another rule for it: the download under way stops when it now has to wait for Wi-Fi (it
+  /// continues there where it stopped), and those that may run now start.
+  void _onNetworkRuleChanged() {
+    if (_current case final current? when _waitsForWifi(current.track)) _cancelCurrent = true;
     changed.emit(null);
     _schedule();
   }
 
-  /// Downloads are waiting for Wi-Fi.
-  bool get isWaitingForWifi => _onMobileData && !_running && doneCount < wantedCount;
+  /// Whether [track] may be fetched only on Wi-Fi, and the device isn't on it: nobody asked for it by hand.
+  bool _waitsForWifi(Track track) =>
+      _onMobileData && !(_syncModeEnabled && _syncOnMobileDataEnabled) && !_choices.pending.contains(track.id);
+
+  /// How many tracks are waiting for Wi-Fi.
+  int get waitingForWifiCount =>
+      !_onMobileData ? 0 : _wanted.values.where((t) => _waitsForWifi(t) && !_hasCurrentCopy(t.id, t)).length;
+
+  /// Downloads are waiting for Wi-Fi, and nothing else is being fetched.
+  bool get isWaitingForWifi => !_running && waitingForWifiCount > 0;
 
   /// Why the last download failed, in the active language; null while nothing failed.
   String? get errorMessage => _errorKey == null ? null : Localizer.format(_errorKey!, _errorArgs);
@@ -306,6 +328,7 @@ class DownloadService {
   Future<void> initialize() async {
     if (_initialized) return;
     _syncModeEnabled = _library.getPreference(_syncModePreference) != '0';
+    _syncOnMobileDataEnabled = _library.getPreference(_syncOnMobileDataPreference) == '1';
     _choices = _Choices.fromJson(_decode(_library.getPreference(_choicesPreference)));
     await _loadCopies();
     await _loadCovers();
@@ -451,7 +474,10 @@ class DownloadService {
         await _prune();
         while (_canDownload && !_runAgain) {
           final job = await _nextJob();
-          if (job == null) break;
+          if (job == null) {
+            _errorKey = null; // nothing is left that failed: it was removed, or waits for Wi-Fi now
+            break;
+          }
           if (!await _perform(job)) break;
         }
       } while (_runAgain && !_disposed);
@@ -491,7 +517,7 @@ class DownloadService {
   /// copy instead of being downloaded again.
   Future<_Job?> _nextJob() async {
     for (final track in _wanted.values) {
-      if (_onMobileData && !_choices.pending.contains(track.id)) continue;
+      if (_waitsForWifi(track)) continue;
       final cover = track.coverArtPath;
       if (_isServerUrl(cover)) {
         final coverStem = _coverStem(cover!);
@@ -556,8 +582,8 @@ class DownloadService {
       _retryDelay = _firstRetry;
       return true;
     } on _Cancelled {
-      // Unwanted now: the partial file goes. The app closing keeps it, and the download continues next time.
-      if (!_disposed) await _deleteFile(job.partPath);
+      // The partial file stays: the download may only be waiting for Wi-Fi, or the app closing, and continues where it
+      // stopped. One that nothing wants any more goes with the next run's [_prune].
       return true;
     } on _Gone {
       // The server no longer has it: nothing to retry until the library is refreshed.

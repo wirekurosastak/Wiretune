@@ -99,9 +99,10 @@ one off your list.
 ## Downloads
 
 Download a track, album, artist, playlist or all favorites with the download button next to *Play*, or *⋮ → Download
-to this device*. With *Sync downloads* on (the default), downloads follow changes on the server; on mobile data those
-wait for Wi-Fi, and only what you chose yourself downloads. Files go to the [downloads folder](#where-things-are) as
-`Album artist/Album/01 - Title.flac`. Signing out deletes them.
+to this device*. With *Settings → Downloads → Sync downloads* on (the default), downloads follow changes on the
+server: a new album of a downloaded artist, a track added to a downloaded playlist. On a phone those wait for Wi-Fi
+unless *Sync on mobile data too* is on (it's off by default). What you choose yourself downloads on any network. Files
+go to the [downloads folder](#where-things-are) as `Album artist/Album/01 - Title.flac`. Signing out deletes them.
 
 *Settings → Account & connection → Offline mode* shows only downloads and local music, and stops looking for the
 server. What you play while the server is out of reach is counted when it's back.

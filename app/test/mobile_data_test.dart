@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wiretune/src/platform.dart';
+import 'package:wiretune/src/view_models/app_section.dart';
 import 'package:wiretune/src/view_models/main_view_model.dart';
 import 'package:wiretune_core/wiretune_core.dart';
 
@@ -143,4 +144,72 @@ void main() {
       await pumpEventQueue(); // the settings ask the server for its folder and accounts
     },
   );
+
+  testWidgets('a phone has "Sync on mobile data too" under Sync downloads: off, locked without sync, and kept', (
+    tester,
+  ) async {
+    final library = createLibrary();
+    library.initialize();
+    final vm = (await tester.runAsync(() => phone(library, Stream.value(false))))!;
+    addTearDown(vm.dispose);
+    await tester.runAsync(() async {
+      await vm.session.login('owner', 'password', false);
+      await pumpEventQueue(); // the settings ask the server for its folder and accounts
+    });
+    vm.isLoginViewActive = false;
+    await showApp(tester, vm, const Size(400, 860));
+    vm.navigateTo(AppSection.settings);
+    await settle(tester);
+    // A phone's Settings cards are folded: Downloads opens with a tap on its title.
+    final card = find.text(Localizer.get('Downloads'));
+    await tester.ensureVisible(card);
+    await settle(tester);
+    await tester.tap(card);
+    await settle(tester);
+
+    Finder switchOf(String key) => find.descendant(
+      of: find.ancestor(of: find.text(Localizer.get(key)), matching: find.byType(Row)).first,
+      matching: find.byType(Switch),
+    );
+    final sync = switchOf('DownloadsSyncMode');
+    final mobile = switchOf('DownloadsSyncOnMobileData');
+    expect(tester.getTopLeft(mobile).dy, greaterThan(tester.getBottomLeft(sync).dy - 1));
+    expect(tester.widget<Switch>(mobile).value, isFalse, reason: 'off by default');
+
+    Future<void> flip(Finder toggle) async {
+      await tester.ensureVisible(toggle);
+      await settle(tester);
+      await tester.tap(toggle);
+      await settle(tester);
+    }
+
+    await flip(mobile);
+    expect(tester.widget<Switch>(mobile).value, isTrue);
+    expect(vm.downloadService.isSyncOnMobileDataEnabled, isTrue);
+    expect(library.getPreference('download_sync_mobile_data'), '1');
+
+    await flip(sync);
+    expect(tester.widget<Switch>(mobile).onChanged, isNull, reason: 'nothing to sync');
+    await flip(mobile);
+    expect(vm.downloadService.isSyncOnMobileDataEnabled, isTrue, reason: 'locked, and as it was');
+    await flip(sync);
+    await flip(mobile);
+    expect(library.getPreference('download_sync_mobile_data'), '0');
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(pumpEventQueue);
+  });
+
+  testWidgets('a device without mobile data has no setting for it', (tester) async {
+    AppPlatform.forTesting(system: 'linux');
+    final library = createLibrary();
+    library.initialize();
+    final session = (await tester.runAsync(() => signedInSession(library)))!;
+    final vm = createMainViewModel(library, null, session);
+    addTearDown(vm.dispose);
+    await showApp(tester, vm, const Size(1400, 900));
+    vm.navigateTo(AppSection.settings);
+    await settle(tester);
+    expect(find.text(Localizer.get('DownloadsSyncMode'), skipOffstage: false), findsOneWidget);
+    expect(find.text(Localizer.get('DownloadsSyncOnMobileData'), skipOffstage: false), findsNothing);
+  });
 }
