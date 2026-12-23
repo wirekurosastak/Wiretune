@@ -895,10 +895,8 @@ class _SkipSwipeState extends State<_SkipSwipe> with SingleTickerProviderStateMi
     }
     // Changed elsewhere: in from the side it lies on in the queue, the old one going out the other way; from the
     // right unless it is the one before.
-    final back =
-        identical(_besideOf(track, next: true), previous) && !identical(_besideOf(track, next: false), previous);
     _beside = previous;
-    _offset.value = back ? -_width : _width;
+    _offset.value = _player.wentBackFrom(previous) ? -_width : _width;
     unawaited(_settle(duration: 260));
   }
 
@@ -906,19 +904,6 @@ class _SkipSwipeState extends State<_SkipSwipe> with SingleTickerProviderStateMi
   void dispose() {
     _offset.dispose();
     super.dispose();
-  }
-
-  /// The track after the playing one in the queue, or ([next] false) the one before; none at an end the queue doesn't
-  /// go round.
-  Track? _neighbour({required bool next}) => _besideOf(_player.currentTrack, next: next);
-
-  Track? _besideOf(Track? track, {required bool next}) {
-    final queue = _player.queueTracks;
-    final index = track == null ? -1 : queue.indexWhere((t) => identical(t, track));
-    if (index < 0) return null;
-    final at = index + (next ? 1 : -1);
-    if (at >= 0 && at < queue.length) return queue[at];
-    return _player.repeatMode == RepeatMode.all && queue.length > 1 ? queue[at % queue.length] : null;
   }
 
   Future<void> _settle({required int duration}) async {
@@ -933,7 +918,7 @@ class _SkipSwipeState extends State<_SkipSwipe> with SingleTickerProviderStateMi
   void _drag(double delta) {
     final offset = _offset.value;
     final next = (offset + delta) < 0;
-    final beside = _neighbour(next: next);
+    final beside = _player.trackBeside(next: next);
     // Past an end of the queue it gives, but only a little.
     _offset.value = offset + (beside == null ? delta * 0.3 : delta);
     if (!identical(beside, _beside)) setState(() => _beside = beside);
@@ -943,7 +928,9 @@ class _SkipSwipeState extends State<_SkipSwipe> with SingleTickerProviderStateMi
     final offset = _offset.value;
     final skip = velocity.abs() > 600 ? -velocity.sign : (offset.abs() > _width / 3 ? -offset.sign : 0.0);
     final next = skip > 0;
-    if (skip == 0 || _neighbour(next: next) == null || (velocity.abs() > 600 && velocity.sign == offset.sign * -1)) {
+    if (skip == 0 ||
+        _player.trackBeside(next: next) == null ||
+        (velocity.abs() > 600 && velocity.sign == offset.sign * -1)) {
       await _settle(duration: 220);
       return;
     }

@@ -65,6 +65,22 @@ void main() {
       expect(player.isCurrent(tracks[2]), isTrue);
     });
 
+    test('the tracks beside the playing one are those of its place, also for a track queued twice', () {
+      final (player, tracks, _) = createQueue(count: 3, startAt: 0);
+      player.addToQueue([tracks[0], tracks[2]]);
+      expect((player.trackBeside(next: false), player.trackBeside(next: true)), (null, tracks[1]));
+      player.playQueueItem(player.queueItems[3]); // the second of the first track
+      expect((player.trackBeside(next: false), player.trackBeside(next: true)), (tracks[2], tracks[2]));
+      expect((player.wentBackFrom(tracks[1]), player.wentBackFrom(tracks[2])), (false, false));
+      player.previousTrack(restart: false);
+      expect(player.wentBackFrom(tracks[0]), isTrue);
+
+      player.playQueueItem(player.queueItems.last);
+      expect(player.trackBeside(next: true), isNull);
+      player.toggleRepeat();
+      expect((player.repeatMode, player.trackBeside(next: true)), (RepeatMode.all, tracks[0]), reason: 'goes round');
+    });
+
     test('play next goes right after the current track, add to queue at the end; nothing queued, they play', () {
       final (player, tracks, _) = createQueue(count: 3, startAt: 0);
       final extra = [TestSupport.makeTrack('x1', 'Extra 1'), TestSupport.makeTrack('x2', 'Extra 2')];

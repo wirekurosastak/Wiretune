@@ -587,12 +587,10 @@ class _TrackSwipeState extends State<_TrackSwipe> with SingleTickerProviderState
       _swiped = false;
       return;
     }
-    final back =
-        identical(_besideOf(track, next: true), previous) && !identical(_besideOf(track, next: false), previous);
     _finger = 0;
     _past = false;
     _leaving = previous;
-    _offset.value = back ? -_width : _width;
+    _offset.value = _player.wentBackFrom(previous) ? -_width : _width;
     unawaited(
       _offset.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic).whenComplete(() {
         if (mounted && _offset.value == 0) setState(() => _leaving = null);
@@ -605,29 +603,19 @@ class _TrackSwipeState extends State<_TrackSwipe> with SingleTickerProviderState
   void _readAhead() {
     if (!mounted) return;
     for (final next in const [true, false]) {
-      final provider = CoverArt.provider(_beside(next: next)?.coverArtPath, decodeWidth: _TrackTab.coverDecodeWidth);
+      final provider = CoverArt.provider(
+        _player.trackBeside(next: next)?.coverArtPath,
+        decodeWidth: _TrackTab.coverDecodeWidth,
+      );
       if (provider != null) unawaited(precacheImage(provider, context, onError: (_, _) {}));
     }
-  }
-
-  /// The track after the playing one in the queue, or ([next] false) the one before; none at an end the queue doesn't
-  /// go round.
-  Track? _beside({required bool next}) => _besideOf(_player.currentTrack, next: next);
-
-  Track? _besideOf(Track? current, {required bool next}) {
-    final queue = _player.queueTracks;
-    final index = current == null ? -1 : queue.indexWhere((t) => identical(t, current));
-    if (index < 0) return null;
-    final at = index + (next ? 1 : -1);
-    if (at >= 0 && at < queue.length) return queue[at];
-    return _player.repeatMode == RepeatMode.all && queue.length > 1 ? queue[at % queue.length] : null;
   }
 
   void _drag(double delta) {
     if (_leaving != null) setState(() => _leaving = null);
     _finger += delta;
     final next = _finger < 0;
-    final goes = _beside(next: next) != null;
+    final goes = _player.trackBeside(next: next) != null;
     _offset.value = goes ? _finger : _finger / 3;
     final past = goes && _finger.abs() > _width / 3;
     if (past && !_past) unawaited(HapticFeedback.selectionClick());
@@ -646,7 +634,7 @@ class _TrackSwipeState extends State<_TrackSwipe> with SingleTickerProviderState
     final next = flung ? velocity < 0 : _finger < 0;
     final go =
         (flung ? velocity.sign == _finger.sign || _finger == 0 : _finger.abs() > _width / 3) &&
-        _beside(next: next) != null;
+        _player.trackBeside(next: next) != null;
     if (!go) return _back();
     // On out the way it went, the other in place.
     await _offset.animateTo(
@@ -684,7 +672,7 @@ class _TrackSwipeState extends State<_TrackSwipe> with SingleTickerProviderState
               final offset = _offset.value;
               final next = offset < 0;
               // Beside it: the track that played before while the new one comes in, else the one a swipe brings in.
-              final coming = offset == 0 ? null : _leaving ?? _beside(next: next);
+              final coming = offset == 0 ? null : _leaving ?? _player.trackBeside(next: next);
               Widget at(double x, Widget child) => Opacity(
                 opacity: (1 - x.abs() / _width).clamp(0.0, 1.0),
                 child: Transform.translate(offset: Offset(x, 0), child: child),

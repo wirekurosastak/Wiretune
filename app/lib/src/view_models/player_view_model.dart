@@ -206,6 +206,22 @@ class PlayerViewModel extends ChangeNotifier {
   List<QueueItem> get queueItems => isRemote ? _remoteQueue : _queueItems;
   int get currentQueueIndex => isRemote ? _remoteQueue.indexWhere((item) => item.isCurrent) : _queueIndex;
 
+  /// The track after the playing one in the queue, or ([next] false) the one before; none at an end the queue doesn't go
+  /// round.
+  Track? trackBeside({required bool next}) {
+    final queue = queueItems;
+    final index = queue.indexWhere((item) => item.isCurrent);
+    if (index < 0) return null;
+    final at = index + (next ? 1 : -1);
+    if (at >= 0 && at < queue.length) return queue[at].track;
+    return repeatMode == RepeatMode.all && queue.length > 1 ? queue[at % queue.length].track : null;
+  }
+
+  /// Whether the player went back in the queue from [previous], which played until now, to the track playing: that one
+  /// then comes in from the left, else from the right (also where the queue has only the two, each beside the other).
+  bool wentBackFrom(Track previous) =>
+      identical(trackBeside(next: true), previous) && !identical(trackBeside(next: false), previous);
+
   /// Where [queueItems] go on after the playing track: the phone's queue opens there ("Next", 2, 3 …), as Spotify's and
   /// TIDAL's do, and counts what is from there. 0, the whole queue, while none plays.
   int get upcomingQueueStart => queueItems.indexWhere((item) => item.isCurrent) + 1;
