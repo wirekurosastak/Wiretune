@@ -7,7 +7,7 @@ import 'package:wiretune/src/platform.dart';
 import 'package:wiretune/src/widgets/equalizer_bars.dart';
 
 /// The bars that mark the current track bounce while it plays, and only then: never while it is paused, and never on a
-/// phone or tablet, where every frame costs battery.
+/// phone, where every frame costs battery, or a TV, where the frames are the remote's.
 void main() {
   Future<void> show(WidgetTester tester, {required bool playing}) => tester.pumpWidget(
     Center(
@@ -24,9 +24,11 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets('on a phone they stand still, also while the track plays', (tester) async {
-    AppPlatform.forTesting(system: 'android');
-    await show(tester, playing: true);
-    expect(tester.binding.transientCallbackCount, 0);
+  testWidgets('on a phone and a TV they stand still, also while the track plays', (tester) async {
+    for (final tv in [false, true]) {
+      AppPlatform.forTesting(system: 'android', tv: tv);
+      await show(tester, playing: true);
+      expect(tester.binding.transientCallbackCount, 0, reason: 'TV: $tv');
+    }
   });
 }

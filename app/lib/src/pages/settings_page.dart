@@ -127,8 +127,11 @@ class _SettingsCardState extends State<_SettingsCard> {
   /// Whether a finger is on the title: its chevron lights, rather than the whole row.
   bool _pressed = false;
 
+  // Painted on its own: a focus or a switch moving in one card doesn't draw the others again.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _card(context));
+
+  Widget _card(BuildContext context) {
     final title = widget.title;
     if (!PhoneChrome.isPhone(context)) {
       return GlassCard(

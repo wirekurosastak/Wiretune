@@ -9,8 +9,8 @@ import 'package:flutter/scheduler.dart';
 import '../platform.dart';
 import '../view_models/app_section.dart';
 
-/// Wiretune's animated logo: eight bars that breathe while music plays (not on a phone or tablet), and a wave that sweeps
-/// across them (and recolours them in the section's accent) whenever the user navigates: left to right going down or
+/// Wiretune's animated logo: eight bars that breathe while music plays (on a computer, [AppPlatform.movesWithMusic]), and
+/// a wave that sweeps across them (and recolours them in the section's accent) whenever the user navigates: left to right going down or
 /// in, right to left going up or back.
 class NavVisualizer extends StatefulWidget {
   const NavVisualizer({
@@ -40,6 +40,9 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
   static const List<double> _baseHeights = [0.24, 0.40, 0.62, 0.46, 0.54, 0.70, 0.44, 0.26];
 
   late final Ticker _ticker = createTicker(_tick);
+
+  /// Counts the frames: the bars alone are painted for each, nothing is rebuilt.
+  final ValueNotifier<int> _frame = ValueNotifier(0);
   final List<double> _heights = [for (final h in _baseHeights) h * 0.32];
   late List<Color> _source = List.filled(_bands, widget.color);
   late final List<Color> _current = List.filled(_bands, widget.color);
@@ -49,7 +52,7 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
   double _pulse = 0;
   Duration _last = Duration.zero;
 
-  bool get _breathing => widget.isPlaying && !AppPlatform.current.isMobile;
+  bool get _breathing => widget.isPlaying && AppPlatform.current.movesWithMusic;
 
   @override
   void didUpdateWidget(NavVisualizer old) {
@@ -132,7 +135,7 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
       }
     }
 
-    setState(() {});
+    _frame.value++;
     final mismatch = _current.any((c) => c != widget.color);
     if (!_waveActive && !_breathing && !moving && !mismatch) _ticker.stop();
   }
@@ -140,6 +143,7 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
   @override
   void dispose() {
     _ticker.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -149,14 +153,15 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
     child: SizedBox(
       width: widget.width,
       height: widget.height,
-      child: CustomPaint(painter: _BarsPainter(List.of(_heights), List.of(_current))),
+      child: RepaintBoundary(child: CustomPaint(painter: _BarsPainter(_heights, _current, _frame))),
     ),
   );
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter(this.heights, this.colors);
+  _BarsPainter(this.heights, this.colors, Listenable frame) : super(repaint: frame);
 
+  /// The bars as they stand now, changed in place from frame to frame.
   final List<double> heights;
   final List<Color> colors;
 
@@ -174,5 +179,5 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) => true;
+  bool shouldRepaint(_BarsPainter old) => false; // the frames say when
 }

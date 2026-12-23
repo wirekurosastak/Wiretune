@@ -282,9 +282,24 @@ class _HeartIconState extends State<HeartIcon> with SingleTickerProviderStateMix
   );
 }
 
-/// What a progress bar follows: every position update, or on a phone or tablet only the whole seconds, so that it is
-/// drawn once a second there.
-Listenable progressOf(PlayerViewModel player) => AppPlatform.current.isMobile ? player.elapsedSeconds : player.position;
+/// What a progress bar follows: every position update, or off a computer ([AppPlatform.movesWithMusic]) only the whole
+/// seconds, so that it is drawn once a second there.
+Listenable progressOf(PlayerViewModel player) =>
+    AppPlatform.current.movesWithMusic ? player.position : player.elapsedSeconds;
+
+/// [builder] with every step of the progress ([listenable]), painted apart from what is round it: the player bar isn't
+/// drawn again for each.
+class _ProgressPainted extends StatelessWidget {
+  const _ProgressPainted({required this.listenable, required this.builder});
+
+  final Listenable listenable;
+  final TransitionBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ListenableBuilder(listenable: listenable, builder: builder),
+  );
+}
 
 /// A thin line, how far the song has played: under the playing track's row over a phone's queue or lyrics, and between
 /// the mini player and the navigation, as YouTube Music has it. On a phone it is drawn once a second ([progressOf]).
@@ -299,7 +314,7 @@ class SongProgressLine extends StatelessWidget {
     final player = context.vm.player;
     final colors = context.colors;
     return ExcludeSemantics(
-      child: ListenableBuilder(
+      child: _ProgressPainted(
         listenable: progressOf(player),
         builder: (context, _) {
           final total = player.durationSeconds;
@@ -354,7 +369,7 @@ class _SeekBarState extends State<SeekBar> {
       color: colors.textMuted,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    return ListenableBuilder(
+    return _ProgressPainted(
       listenable: Listenable.merge([player, progressOf(player)]),
       builder: (context, _) {
         final total = player.durationSeconds;

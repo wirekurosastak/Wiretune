@@ -327,7 +327,7 @@ class AmbientBackdrop extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             AnimatedContainer(duration: const Duration(milliseconds: 450), color: base),
-            AmbientArtwork(path: cover, drift: player.isPlaying && platform.isDesktop, opacity: colour),
+            AmbientArtwork(path: cover, drift: player.isPlaying && platform.movesWithMusic, opacity: colour),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

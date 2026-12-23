@@ -196,6 +196,13 @@ the case in `Localizer.lookup`, and update the tests.
 - A persistent setting is a key in the `settings` table, read and written through `LibraryService`.
 - Anything the back button must respect goes in `MainViewModel.tryNavigateBack()`.
 
+### An animation
+
+- What moves on its own while music plays asks `AppPlatform.movesWithMusic`, so it runs on a computer only: a phone pays
+  for every frame with its battery, and a TV's slow graphics need theirs for the remote.
+- What changes often (a progress bar, the logo) sits in a `RepaintBoundary` of its own, or everything round it is
+  painted with it.
+
 ### App icons
 
 Generated from `app/assets/wiretune.png`: run `dart run flutter_launcher_icons` in `app/`. Tizen's and the Linux menu's

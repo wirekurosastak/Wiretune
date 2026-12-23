@@ -32,10 +32,13 @@ class AppPlatform {
   /// The window has no system title bar; the app's header moves it and carries the window buttons.
   bool get hasCustomWindowFrame => isLinuxDesktop || isWindows;
 
-  /// A phone or tablet: steered by touch and running on its battery. Nothing animates there on its own (the backdrop's
-  /// drift, the breathing logo, the status light): every frame costs battery, and such an animation draws
-  /// them for as long as the music lasts.
+  /// A phone or tablet: steered by touch and running on its battery.
   bool get isMobile => (isAndroid && !isTv) || isIOS;
+
+  /// Whether things move on their own while music plays (the backdrop's drift, the breathing logo, the playing track's
+  /// bars, the status light): on a computer only. They draw every frame for as long as the music lasts, which costs a
+  /// phone its battery and leaves a TV's slow graphics less for what the remote does.
+  bool get movesWithMusic => isDesktop;
 
   /// The players that can scan a folder of the device's own (computers and Android phones); the others play from a
   /// server.

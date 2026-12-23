@@ -3496,6 +3496,31 @@ void main() {
     }
   });
 
+  testWidgets('while music plays a TV draws nothing by itself, so its frames are the remote\'s; a computer moves', (
+    tester,
+  ) async {
+    for (final tv in [true, false]) {
+      AppPlatform.forTesting(system: tv ? 'linux' : 'macos', tizen: tv, tv: tv);
+      final driver = FakeAudioDriver();
+      final vm = await pumpApp(tester, const Size(1920, 1080), () async {
+        final library = createLibrary([TestSupport.makeTrack('1', 'So What'), TestSupport.makeTrack('2', 'Freddie')]);
+        library.initialize();
+        return createMainViewModel(library, TestSupport.createEngine(driver));
+      });
+      vm.navigateTo(AppSection.tracks);
+      vm.tracks.playAll();
+      await tester.runAsync(pumpEventQueue);
+      for (var i = 0; i < 180; i++) {
+        await tester.pump(
+          const Duration(milliseconds: 16),
+        ); // the page, the player bar and the logo's wave come to rest
+      }
+      expect(vm.player.isPlaying, isTrue);
+      expect(tester.binding.hasScheduledFrame, !tv, reason: 'TV: $tv');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets("a TV remote moves between the sidebar, the page, the player bar and the search box, and never sticks", (
     tester,
   ) async {

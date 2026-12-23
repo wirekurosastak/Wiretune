@@ -69,7 +69,9 @@ class WideLayout extends StatelessWidget {
                 excluding: vm.isLoginViewActive,
                 child: Column(
                   children: [
-                    const TvFocusArea(area: TvArea.header, child: _Header()),
+                    const RepaintBoundary(
+                      child: TvFocusArea(area: TvArea.header, child: _Header()),
+                    ),
                     if (vm.isServerOfflineBannerVisible) const _OfflineBanner(),
                     const UpdateBanner(
                       phone: false,
@@ -77,7 +79,9 @@ class WideLayout extends StatelessWidget {
                     ),
                     Expanded(child: _Body(vm: vm)),
                     const SizedBox(height: gap),
-                    const TvFocusArea(area: TvArea.player, child: _PlayerBar()),
+                    const RepaintBoundary(
+                      child: TvFocusArea(area: TvArea.player, child: _PlayerBar()),
+                    ),
                     const _Footer(),
                   ],
                 ),
@@ -161,7 +165,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            sidebar,
+            const RepaintBoundary(child: sidebar),
             const SizedBox(width: gap),
             Expanded(child: content),
           ],
@@ -1054,7 +1058,7 @@ class _WindowButtonState extends State<_WindowButton> {
 }
 
 /// The small dot of the status line, slowly fading in and out while music plays, as the logo breathes; a steady one
-/// otherwise and on a phone or tablet, so that an idle window draws nothing.
+/// otherwise and off a computer ([AppPlatform.movesWithMusic]), so that an idle window draws nothing.
 class _PulsingDot extends StatefulWidget {
   const _PulsingDot({required this.color, required this.size, required this.pulsing});
 
@@ -1086,7 +1090,7 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
   }
 
   void _animate() {
-    final pulse = widget.pulsing && !AppPlatform.current.isMobile;
+    final pulse = widget.pulsing && AppPlatform.current.movesWithMusic;
     if (pulse && !_controller.isAnimating) {
       _controller.repeat(reverse: true);
     } else if (!pulse && _controller.isAnimating) {
