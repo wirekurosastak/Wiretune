@@ -69,6 +69,24 @@ void main() {
     }
   });
 
+  test('offline mode the app turned on goes with the network, and is not kept; the user\'s own stays', () async {
+    final repository = testRepository();
+    ServerSession start() => ServerSession(library, repository, ServerClient(MockClient((_) => throw 'unused')));
+    final session = start();
+    addTearDown(session.dispose);
+    await session.setOfflineMode(true, byItself: true);
+    expect(session.isOfflineMode, isTrue);
+    final restarted = start()..initialize();
+    addTearDown(restarted.dispose);
+    expect(restarted.isOfflineMode, isFalse);
+    await session.setOfflineMode(false, byItself: true);
+    expect(session.isOfflineMode, isFalse);
+
+    await session.setOfflineMode(true);
+    await session.setOfflineMode(false, byItself: true);
+    expect(session.isOfflineMode, isTrue);
+  });
+
   test('offline mode leaves the server alone, and says nothing of it, until it is turned off', () async {
     final saved = ServerSession.firstRetry;
     ServerSession.firstRetry = const Duration(milliseconds: 20);

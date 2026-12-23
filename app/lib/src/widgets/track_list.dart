@@ -567,11 +567,8 @@ class _TableRowState extends State<_TableRow> {
                           Flexible(
                             child: _CellLink(track.title, color: playing ? colors.accent : colors.textMain, bold: true),
                           ),
-                          if (downloadIcon(vm.downloads.stateOf(track)) case final icon?)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: Icon(icon, size: 14, color: colors.accent),
-                            ),
+                          if (keptMark(context, track) case final mark?)
+                            Padding(padding: const EdgeInsets.only(right: 10), child: mark),
                         ],
                       ),
                     ),
@@ -1152,10 +1149,7 @@ class _PhoneRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        if (downloadIcon(context.vm.downloads.stateOf(track)) case final icon?) ...[
-                          Icon(icon, size: 14, color: colors.accent),
-                          const SizedBox(width: Gaps.tiny),
-                        ],
+                        if (keptMark(context, track) case final mark?) ...[mark, const SizedBox(width: Gaps.tiny)],
                         Expanded(
                           child: Text(
                             subtitle,

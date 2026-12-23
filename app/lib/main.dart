@@ -91,7 +91,7 @@ Future<void> main() async {
       kind: _deviceKind(platform),
       // A computer goes by its host name; a phone's is "localhost", so it goes by "Phone" until it is given a name.
       name: platform.isDesktop ? Platform.localHostname : '',
-      mobileData: platform.isAndroid || platform.isIOS ? _onMobileData() : null,
+      network: platform.isAndroid || platform.isIOS ? _network() : null,
     ),
     updateCheck: updateInstaller == null ? null : UpdateCheck(),
     updateInstaller: updateInstaller,
@@ -179,16 +179,21 @@ Future<void> main() async {
   if (UiAutomationServer.isEnabled) unawaited(UiAutomationServer(vm).start());
 }
 
-/// Whether the phone is on mobile data: a mobile network, and neither Wi-Fi nor a cable (a VPN rides on one of those).
-Stream<bool> _onMobileData() async* {
+/// The network the phone is on; mobile data only with neither Wi-Fi nor a cable (a VPN rides on one of those).
+Stream<Network> _network() async* {
   final connectivity = Connectivity();
-  bool mobile(List<ConnectivityResult> networks) =>
-      networks.contains(ConnectivityResult.mobile) &&
-      !networks.contains(ConnectivityResult.wifi) &&
-      !networks.contains(ConnectivityResult.ethernet);
+  Network of(List<ConnectivityResult> networks) {
+    if (networks.contains(ConnectivityResult.none)) return Network.none;
+    final mobile =
+        networks.contains(ConnectivityResult.mobile) &&
+        !networks.contains(ConnectivityResult.wifi) &&
+        !networks.contains(ConnectivityResult.ethernet);
+    return mobile ? Network.mobile : Network.wifi;
+  }
+
   try {
-    yield mobile(await connectivity.checkConnectivity());
-    yield* connectivity.onConnectivityChanged.map(mobile);
+    yield of(await connectivity.checkConnectivity());
+    yield* connectivity.onConnectivityChanged.map(of);
   } catch (e, s) {
     // Without it the phone streams in its Wi-Fi quality everywhere.
     WiretuneLog.error('App', "The phone's network can't be told", e, s);

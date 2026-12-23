@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:wiretune/src/platform.dart';
 import 'package:wiretune/src/view_models/app_section.dart';
 import 'package:wiretune/src/view_models/main_view_model.dart';
@@ -21,15 +23,15 @@ void main() {
     AppPlatform.forTesting(system: 'android');
   });
 
-  /// A phone signed in to a server, whose network [mobileData] tells.
-  Future<MainViewModel> phone(LibraryService library, Stream<bool> mobileData) async {
+  /// A phone signed in to a server, whose [network] changes.
+  Future<MainViewModel> phone(LibraryService library, Stream<Network> network) async {
     // Music from the server, as a phone signed in to one has.
     final session = await signedInSession(library, tracks: [TestSupport.makeServerTrack('s1', 'Naima')]);
     final vm = MainViewModel(
       TestSupport.createEngine(),
       library,
       session,
-      capabilities: DeviceCapabilities(kind: DeviceKind.phone, mobileData: mobileData),
+      capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: network),
     );
     await vm.start();
     return vm;
@@ -37,16 +39,16 @@ void main() {
 
   test('the first time on mobile data asks; then the quality follows the network, and is kept', () async {
     final library = createLibrary();
-    final network = StreamController<bool>();
+    final network = StreamController<Network>();
     final vm = await phone(library, network.stream);
     vm.streamingQuality = StreamingQuality.high;
 
-    network.add(false);
+    network.add(Network.wifi);
     await pumpEventQueue();
     expect(vm.asksMobileQuality, isFalse, reason: 'on Wi-Fi');
     expect(vm.audioEngine.streamingQuality, StreamingQuality.high);
 
-    network.add(true);
+    network.add(Network.mobile);
     await pumpEventQueue();
     expect(vm.asksMobileQuality, isTrue);
     expect(vm.audioEngine.streamingQuality, StreamingQuality.high, reason: "the Wi-Fi one until it's answered");
@@ -55,17 +57,17 @@ void main() {
     expect(vm.asksMobileQuality, isFalse);
     expect(vm.audioEngine.streamingQuality, StreamingQuality.dataSaver);
 
-    network.add(false);
+    network.add(Network.wifi);
     await pumpEventQueue();
     expect(vm.audioEngine.streamingQuality, StreamingQuality.high, reason: 'back on Wi-Fi');
-    network.add(true);
+    network.add(Network.mobile);
     await pumpEventQueue();
     expect(vm.audioEngine.streamingQuality, StreamingQuality.dataSaver);
     expect(vm.asksMobileQuality, isFalse, reason: 'asked once');
     vm.dispose();
 
     // Started again on mobile data: the answer is remembered.
-    final again = await phone(library, Stream.value(true));
+    final again = await phone(library, Stream.value(Network.mobile));
     await pumpEventQueue();
     expect(again.asksMobileQuality, isFalse);
     expect(again.mobileStreamingQuality, StreamingQuality.dataSaver);
@@ -77,7 +79,7 @@ void main() {
     '"Keep original" streams the original on mobile data, whatever Wi-Fi has; a closed question asks again',
     () async {
       final library = createLibrary();
-      final vm = await phone(library, Stream.value(true));
+      final vm = await phone(library, Stream.value(Network.mobile));
       await pumpEventQueue();
       expect(vm.asksMobileQuality, isTrue);
       vm.streamingQuality = StreamingQuality.normal;
@@ -86,14 +88,14 @@ void main() {
       expect(vm.asksMobileQuality, isFalse);
       vm.dispose();
 
-      final again = await phone(library, Stream.value(true));
+      final again = await phone(library, Stream.value(Network.mobile));
       await pumpEventQueue();
       expect(again.asksMobileQuality, isTrue, reason: 'not answered yet');
       again.mobileStreamingQuality = StreamingQuality.original;
       expect(again.audioEngine.streamingQuality, StreamingQuality.original, reason: 'not the Wi-Fi Normal');
       again.dispose();
 
-      final third = await phone(library, Stream.value(true));
+      final third = await phone(library, Stream.value(Network.mobile));
       await pumpEventQueue();
       expect(third.asksMobileQuality, isFalse);
       expect(third.mobileStreamingQuality, StreamingQuality.original);
@@ -104,13 +106,13 @@ void main() {
   testWidgets('the question is a dialog over the app, and its answer is the quality on mobile data', (tester) async {
     final library = createLibrary();
     library.initialize();
-    final network = StreamController<bool>();
+    final network = StreamController<Network>();
     final vm = (await tester.runAsync(() => phone(library, network.stream)))!;
     addTearDown(vm.dispose);
     await showApp(tester, vm, const Size(400, 860));
     expect(find.text(Localizer.get('MobileDataQualityTitle')), findsNothing);
 
-    network.add(true);
+    network.add(Network.mobile);
     await tester.pump();
     await settle(tester);
     expect(find.text(Localizer.get('MobileDataQualityTitle')), findsOneWidget);
@@ -131,7 +133,7 @@ void main() {
         TestSupport.createEngine(),
         library,
         session,
-        capabilities: DeviceCapabilities(kind: DeviceKind.phone, mobileData: Stream.value(true)),
+        capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: Stream.value(Network.mobile)),
       );
       addTearDown(vm.dispose);
       final whenSignedIn = <bool>[];
@@ -150,7 +152,7 @@ void main() {
   ) async {
     final library = createLibrary();
     library.initialize();
-    final vm = (await tester.runAsync(() => phone(library, Stream.value(false))))!;
+    final vm = (await tester.runAsync(() => phone(library, Stream.value(Network.wifi))))!;
     addTearDown(vm.dispose);
     await tester.runAsync(() async {
       await vm.session.login('owner', 'password', false);
@@ -197,6 +199,77 @@ void main() {
     expect(library.getPreference('download_sync_mobile_data'), '0');
     expect(tester.takeException(), isNull);
     await tester.runAsync(pumpEventQueue);
+  });
+
+  testWidgets('without a network offline mode comes on by itself, with the cached music, and goes with one', (
+    tester,
+  ) async {
+    final gap = MainViewModel.networkGap;
+    MainViewModel.networkGap = const Duration(milliseconds: 100);
+    addTearDown(() => MainViewModel.networkGap = gap);
+    final folder = Directory.systemTemp.createTempSync('wiretune_network_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final library = createLibrary()..initialize();
+    final network = StreamController<Network>();
+    final played = TestSupport.makeServerTrack('s1', 'Played before');
+    File(p.join(folder.path, '${WiretuneAudioEngine.cacheKey(played, null)}.flac')).writeAsBytesSync([1]);
+    final vm = (await tester.runAsync(() async {
+      final session = await signedInSession(
+        library,
+        tracks: [played, TestSupport.makeServerTrack('s2', 'Never played')],
+      );
+      final vm = MainViewModel(
+        TestSupport.createEngine()..setStreamCache(StreamCache(folder.path)),
+        library,
+        session,
+        capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: network.stream),
+      );
+      await vm.start();
+      await session.login('owner', 'password', true);
+      await pumpEventQueue();
+      return vm;
+    }))!;
+    addTearDown(vm.dispose);
+    final notices = <String>[];
+    vm.notices.listen((notice) => notices.add(notice.message));
+    Future<void> on(Network next, {int wait = 200}) async {
+      await tester.runAsync(() async {
+        network.add(next);
+        await Future<void>.delayed(Duration(milliseconds: wait));
+      });
+      await settle(tester);
+    }
+
+    await showApp(tester, vm, const Size(400, 860));
+    vm.navigateTo(AppSection.tracks);
+    await on(Network.wifi);
+    expect(find.text('Never played'), findsOneWidget);
+    expect(find.byIcon(Icons.cached_rounded), findsNothing);
+
+    // Leaving the house: a moment without either is no reason.
+    await on(Network.none, wait: 20);
+    await on(Network.mobile);
+    expect(vm.session.isOfflineMode, isFalse);
+
+    await on(Network.none);
+    expect(vm.session.isOfflineMode, isTrue);
+    expect(notices, [Localizer.get('OfflineModeNoNetwork')]);
+    expect(vm.isServerOfflineBannerVisible, isFalse);
+    expect(find.text('Played before'), findsOneWidget);
+    expect(find.text('Never played'), findsNothing);
+    expect(find.byIcon(Icons.cached_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.download_done_rounded), findsNothing);
+
+    await on(Network.mobile);
+    expect((vm.session.isOfflineMode, vm.session.isLoggedIn), (false, true));
+    expect(find.text('Never played'), findsOneWidget);
+    expect(find.byIcon(Icons.cached_rounded), findsNothing);
+
+    // Turned on by hand, it stays.
+    await tester.runAsync(() => vm.session.setOfflineMode(true));
+    await on(Network.none);
+    await on(Network.wifi);
+    expect(vm.session.isOfflineMode, isTrue);
   });
 
   testWidgets('a device without mobile data has no setting for it', (tester) async {

@@ -320,6 +320,25 @@ void main() {
     expect(asked, 1); // only server tracks need a token
   });
 
+  test('offline a track plays from the cache in any quality; online only in the one asked for', () async {
+    final folder = Directory.systemTemp.createTempSync('wiretune_engine_cache_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final kept = TestSupport.makeServerTrack('s', 'Kept on mobile data');
+    final file = File(p.join(folder.path, '${WiretuneAudioEngine.cacheKey(kept, StreamingQuality.high)}.opus'))
+      ..writeAsBytesSync([1, 2, 3]);
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)..setStreamCache(StreamCache(folder.path));
+    expect(engine.fetches(kept), isTrue, reason: 'the original is asked for');
+    await engine.playTrack(kept);
+    expect(driver.lastSource, isNot(file.path));
+
+    engine.isOffline = true;
+    expect(engine.fetches(kept), isFalse);
+    await engine.playTrack(kept);
+    expect(driver.lastSource, file.path);
+    expect(engine.fetches(TestSupport.makeServerTrack('other', 'Never played')), isTrue);
+  });
+
   test('a track the cache has kept starts without asking the server for a token', () async {
     final folder = Directory.systemTemp.createTempSync('wiretune_engine_cache_');
     addTearDown(() => folder.deleteSync(recursive: true));

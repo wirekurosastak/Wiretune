@@ -151,13 +151,13 @@ void main() {
       tracks: [serverTrack],
       respond: (_) => gone ? throw const SocketException('Connection refused') : null,
     );
-    final network = StreamController<bool>();
+    final network = StreamController<Network>();
     final driver = FakeAudioDriver();
     final vm = MainViewModel(
       TestSupport.createEngine(driver),
       lib,
       session,
-      capabilities: DeviceCapabilities(kind: DeviceKind.phone, mobileData: network.stream),
+      capabilities: DeviceCapabilities(kind: DeviceKind.phone, network: network.stream),
     );
     addTearDown(vm.dispose);
     await session.login('owner', 'password', true); // stays signed in
@@ -174,7 +174,7 @@ void main() {
 
     // The phone comes onto the Wi-Fi the server is on: it isn't left waiting for the next retry.
     gone = false;
-    network.add(false);
+    network.add(Network.wifi);
     await until(() => session.isLoggedIn);
     expect(vm.isServerOfflineBannerVisible, isFalse);
     await pumpEventQueue();

@@ -199,9 +199,9 @@ const Map<String, (String, String, String)> allStrings = {
   ),
   'OfflineModeEmptyTitle': ('Nincs letöltött zene', 'No downloaded music', 'Keine heruntergeladene Musik'),
   'OfflineModeEmptyHint': (
-    'Offline módban csak a letöltött és a helyi zenék látszanak. A Beállításokban kikapcsolhatod.',
-    'In offline mode only downloaded and local music shows. You can turn it off in Settings.',
-    'Im Offlinemodus wird nur heruntergeladene und lokale Musik angezeigt. Du kannst ihn in den Einstellungen ausschalten.',
+    'Offline módban csak a letöltött, a gyorsítótárazott és a helyi zenék látszanak. A Beállításokban kikapcsolhatod.',
+    'In offline mode only downloaded, cached and local music shows. You can turn it off in Settings.',
+    'Im Offlinemodus wird nur heruntergeladene, zwischengespeicherte und lokale Musik angezeigt. Du kannst ihn in den Einstellungen ausschalten.',
   ),
   'LocalFolder': ('Helyi mappa', 'Local folder', 'Lokaler Ordner'),
   'ConnectToServer': ('Csatlakozás szerverhez', 'Connect to server', 'Mit Server verbinden'),
@@ -1095,6 +1095,7 @@ const Map<String, (String, String, String)> allStrings = {
     'Den Download von „{0}“ löschen?',
   ),
   'TipDownloaded': ('Letöltve', 'Downloaded', 'Heruntergeladen'),
+  'TipCached': ('Gyorsítótárazva', 'Cached', 'Zwischengespeichert'),
   'TipMore': ('További lehetőségek', 'More options', 'Weitere Optionen'),
   'GoToAlbum': ('Ugrás az albumra', 'Go to album', 'Zum Album'),
   'GoToArtist': ('Ugrás az előadóra', 'Go to artist', 'Zum Künstler'),
@@ -1589,9 +1590,14 @@ const Map<String, (String, String, String)> allStrings = {
   ),
   'OfflineMode': ('Offline mód', 'Offline mode', 'Offlinemodus'),
   'OfflineModeHint': (
-    'Csak a letöltött és a helyi zenék látszanak, és a lejátszó nem keresi a szervert.',
-    'Only downloaded and local music shows, and the player leaves the server alone.',
-    'Nur heruntergeladene und lokale Musik wird angezeigt, und der Player sucht nicht nach dem Server.',
+    'Csak a letöltött, a gyorsítótárazott és a helyi zenék látszanak, és a lejátszó nem keresi a szervert.',
+    'Only downloaded, cached and local music shows, and the player leaves the server alone.',
+    'Nur heruntergeladene, zwischengespeicherte und lokale Musik wird angezeigt, und der Player sucht nicht nach dem Server.',
+  ),
+  'OfflineModeNoNetwork': (
+    'Nincs kapcsolat: offline mód',
+    'No connection: offline mode',
+    'Keine Verbindung: Offlinemodus',
   ),
   'OfflineModeReadOnly': (
     'Offline módban ez nem módosítható. Kapcsold ki a Beállításokban, és próbáld meg ismét.',

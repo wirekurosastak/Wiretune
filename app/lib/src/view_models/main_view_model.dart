@@ -19,6 +19,9 @@ import 'search_view_model.dart';
 import 'settings_view_models.dart';
 import 'update_view_model.dart';
 
+/// What connects the device: nothing, mobile data, or a network that costs nothing (Wi-Fi, a cable).
+enum Network { none, mobile, wifi }
+
 /// What the device the app runs on can do; decided once at start-up.
 class DeviceCapabilities {
   const DeviceCapabilities({
@@ -26,7 +29,7 @@ class DeviceCapabilities {
     this.requestFolderAccess,
     this.kind = DeviceKind.desktop,
     this.name = '',
-    this.mobileData,
+    this.network,
   });
 
   /// Scanning a folder of the device's own (desktop, Android phones).
@@ -39,8 +42,8 @@ class DeviceCapabilities {
   final DeviceKind kind;
   final String name;
 
-  /// Whether the device is on mobile data, now and whenever that changes (phones and tablets); null where it never is.
-  final Stream<bool>? mobileData;
+  /// The network the device is on, now and whenever that changes (phones and tablets); null where it isn't followed.
+  final Stream<Network>? network;
 }
 
 /// A short message that needs no answer: a change that wasn't made, one the server turned down, something that went
@@ -779,13 +782,15 @@ class MainViewModel extends ChangeNotifier {
   bool _showsOffline = false;
   int _copiesShown = 0;
 
-  /// In offline mode the library shows only what plays without the server: the local files and the downloaded copies.
+  /// In offline mode the library shows only what plays without the server: the local files, the downloaded copies and the
+  /// cached tracks.
   void _followOfflineMode() {
     final offline = session.isOfflineMode;
     if (offline == _showsOffline && (!offline || downloadService.copyCount == _copiesShown)) return;
     _showsOffline = offline;
     _copiesShown = downloadService.copyCount;
-    library.showOnly(offline ? (t) => t.isLocal || downloadService.hasCopy(t) : null);
+    audioEngine.isOffline = offline;
+    library.showOnly(offline ? (t) => downloadService.hasCopy(t) || !audioEngine.fetches(t) : null);
   }
 
   // ── Status lines ───────────────────────────────────────────────────────────────────────────────
@@ -981,7 +986,7 @@ class MainViewModel extends ChangeNotifier {
   }
 
   /// Whether the device can be on mobile data, and has a quality of its own there ([mobileStreamingQuality]).
-  bool get hasMobileData => capabilities.mobileData != null;
+  bool get hasMobileData => capabilities.network != null;
 
   /// The quality on mobile data; the Wi-Fi one ([streamingQuality]) until it is chosen.
   StreamingQuality get mobileStreamingQuality => _mobileQuality ?? _streamingQuality;
@@ -997,8 +1002,13 @@ class MainViewModel extends ChangeNotifier {
     _applyStreamingQuality();
   }
 
-  bool _onMobileData = false;
-  StreamSubscription<bool>? _mobileData;
+  Network? _network;
+  StreamSubscription<Network>? _networks;
+  Timer? _goingOffline;
+
+  /// How long the device has to be without a network for offline mode: between Wi-Fi and mobile data there is none for a
+  /// moment. Tests shorten it.
+  static Duration networkGap = const Duration(seconds: 3);
 
   /// The device is on mobile data for the first time, with music from a server: the app asks which quality to stream
   /// there ([mobileStreamingQuality] answers, [skipMobileQuality] asks again at the next start).
@@ -1009,10 +1019,25 @@ class MainViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _followMobileData(bool mobile) {
+  void _followNetwork(Network network) {
+    final starting = _network == null;
+    _network = network;
+    _goingOffline?.cancel();
+    if (network == Network.none) {
+      _goingOffline = Timer(starting ? Duration.zero : networkGap, () {
+        if (!session.usesServer || session.isOfflineMode) return;
+        unawaited(session.setOfflineMode(true, byItself: true));
+        showNotice(Localizer.get('OfflineModeNoNetwork'));
+      });
+      return;
+    }
     // Another network, perhaps the one the server is on: asked at once, not at the next retry.
-    if (session.usesServer && session.state == ServerConnectionState.offline) unawaited(session.resume());
-    _onMobileData = mobile;
+    if (session.isOfflineMode) {
+      unawaited(session.setOfflineMode(false, byItself: true));
+    } else if (session.usesServer && session.state == ServerConnectionState.offline) {
+      unawaited(session.resume());
+    }
+    final mobile = network == Network.mobile;
     downloadService.isOnMobileData = mobile;
     if (mobile && !_mobileQualityChosen && session.usesServer && !session.isOfflineMode) asksMobileQuality = true;
     _applyStreamingQuality();
@@ -1020,7 +1045,7 @@ class MainViewModel extends ChangeNotifier {
 
   /// The engine streams in the quality of the network the device is on.
   void _applyStreamingQuality() {
-    unawaited(audioEngine.setStreamingQuality(_onMobileData ? mobileStreamingQuality : _streamingQuality));
+    unawaited(audioEngine.setStreamingQuality(_network == Network.mobile ? mobileStreamingQuality : _streamingQuality));
     audioSettings.refreshDeviceList(); // the signal path mentions it
     notifyListeners();
   }
@@ -1274,7 +1299,7 @@ class MainViewModel extends ChangeNotifier {
     updates.start();
 
     // Before connecting: signed in, the downloads start, and music streams.
-    _mobileData = capabilities.mobileData?.listen(_followMobileData);
+    _networks = capabilities.network?.listen(_followNetwork);
     if (session.usesServer) await session.connect();
 
     // With nothing to play, or only a server that wants a sign-in, the sign-in screen comes first.
@@ -1295,7 +1320,8 @@ class MainViewModel extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    unawaited(_mobileData?.cancel());
+    unawaited(_networks?.cancel());
+    _goingOffline?.cancel();
     for (final unsubscribe in _unsubscribers) {
       unsubscribe();
     }

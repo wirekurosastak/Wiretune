@@ -104,8 +104,9 @@ server: a new album of a downloaded artist, a track added to a downloaded playli
 unless *Sync on mobile data too* is on (it's off by default). What you choose yourself downloads on any network. Files
 go to the [downloads folder](#where-things-are) as `Album artist/Album/01 - Title.flac`. Signing out deletes them.
 
-*Settings → Account & connection → Offline mode* shows only downloads and local music, and stops looking for the
-server. What you play while the server is out of reach is counted when it's back.
+*Settings → Account & connection → Offline mode* shows only downloads, cached tracks (marked with two arrows) and local
+music, and stops looking for the server. A phone with neither Wi-Fi nor mobile data turns it on by itself, and off again
+once it's connected. What you play while the server is out of reach is counted when it's back.
 
 Phones and computers also cache the server tracks they play, each once all of it has arrived (usually a moment after
 it starts), and play them from the [cache](#where-things-are) next time. It holds up to 2 GB; the tracks played longest

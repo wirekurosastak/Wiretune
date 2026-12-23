@@ -56,6 +56,13 @@ class StreamCache {
   /// otherwise use up both.
   static const int _mostPartials = 6;
 
+  /// The kept tracks' files, by name; looked up in the folder once.
+  late final Set<String> _kept = {
+    if (Directory(directory).existsSync())
+      for (final entry in Directory(directory).listSync().whereType<File>())
+        if (!_isPart(entry.path)) p.basename(entry.path),
+  };
+
   /// Opens the relay, and clears what an earlier run left unfinished.
   Future<void> start() async {
     try {
@@ -177,7 +184,7 @@ class StreamCache {
   }
 
   /// Whether the server track [key] is kept.
-  bool has(String key, String extension) => File(p.join(directory, _fileName(key, extension))).existsSync();
+  bool has(String key, String extension) => _kept.contains(_fileName(key, extension));
 
   /// Letters, digits, `-` and `_` only, and the extension: a file name, and a path segment of the relay's address.
   static String _fileName(String key, String extension) {
@@ -330,6 +337,7 @@ class StreamCache {
         arriving.renameSync(target);
         partial.file.deleteSync();
       }
+      _kept.add(name);
       _trim(keep: name);
     } on FileSystemException catch (e) {
       WiretuneLog.warn('StreamCache', "A streamed track couldn't be kept: ${e.message}");
@@ -350,6 +358,7 @@ class StreamCache {
       if (p.basename(entry.file.path) == keep) continue;
       try {
         entry.file.deleteSync();
+        _kept.remove(p.basename(entry.file.path));
         size -= entry.stat.size;
       } on FileSystemException catch (e) {
         WiretuneLog.warn('StreamCache', "An old cached track couldn't be removed: ${e.message}");

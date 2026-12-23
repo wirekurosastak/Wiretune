@@ -86,6 +86,7 @@ class ServerSession {
   String? _statusKey;
   List<Object?> _statusArgs = const [];
   bool _offlineMode = false;
+  bool _offlineByItself = false;
 
   bool _disposed = false;
 
@@ -161,8 +162,11 @@ class ServerSession {
   /// the user connects to a server ([connect] with an address), which ends it. It lasts across restarts.
   bool get isOfflineMode => _offlineMode;
 
-  Future<void> setOfflineMode(bool enabled) async {
-    if (enabled == _offlineMode) return;
+  /// [byItself]: without a network the app turns it on, and off again with one. That isn't kept across restarts, and
+  /// leaves on what the user turned on.
+  Future<void> setOfflineMode(bool enabled, {bool byItself = false}) async {
+    if (enabled == _offlineMode || (byItself && !enabled && !_offlineByItself)) return;
+    _offlineByItself = byItself && enabled;
     _storeOfflineMode(enabled);
     if (!usesServer) return stateChanged.emit(null);
     if (enabled) {
@@ -175,7 +179,7 @@ class ServerSession {
 
   void _storeOfflineMode(bool enabled) {
     _offlineMode = enabled;
-    _settings.setSetting(_offlineModeSetting, enabled ? '1' : '');
+    _settings.setSetting(_offlineModeSetting, enabled && !_offlineByItself ? '1' : '');
     WiretuneLog.info('ServerSession', 'Offline mode ${enabled ? 'on' : 'off'}.');
   }
 

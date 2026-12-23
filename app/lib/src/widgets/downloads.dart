@@ -74,6 +74,20 @@ IconData? downloadIcon(DownloadState state) => switch (state) {
   DownloadState.done => Icons.download_done_rounded,
 };
 
+/// What a row says of a track that is on this device: how its download stands, or in offline mode, which shows only what
+/// plays without the server, that it is cached. Null for any other.
+Widget? keptMark(BuildContext context, Track track) {
+  final vm = context.vm;
+  if (downloadIcon(vm.downloads.stateOf(track)) case final icon?) {
+    return Icon(icon, size: 14, color: context.colors.accent);
+  }
+  if (track.isLocal || !vm.session.isOfflineMode) return null;
+  return Tooltip(
+    message: context.tr('TipCached'),
+    child: Icon(Icons.cached_rounded, size: 14, color: context.colors.textMuted),
+  );
+}
+
 /// The tooltip of a track's own download button: download, remove, or why it cannot be removed by itself.
 String downloadTip(BuildContext context, Track track) {
   final downloads = context.vm.downloads;

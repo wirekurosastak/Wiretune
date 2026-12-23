@@ -35,7 +35,7 @@ void main() {
         TestSupport.createEngine(),
         library,
         await signedInSession(library, tracks: [TestSupport.makeServerTrack('s1', 'Naima')]),
-        capabilities: const DeviceCapabilities(kind: DeviceKind.phone, mobileData: Stream.empty()),
+        capabilities: const DeviceCapabilities(kind: DeviceKind.phone, network: Stream.empty()),
       );
     });
     addTearDown(vm.dispose);

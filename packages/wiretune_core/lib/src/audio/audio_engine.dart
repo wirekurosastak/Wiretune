@@ -114,11 +114,10 @@ class WiretuneAudioEngine {
   /// Whether the server is asked to convert [track]: not for a download, a local file, bit-perfect output or a lossy
   /// file that is at or below the bitrate already (the server sends such a file as it is), and not when the server
   /// can't convert.
-  bool isConverted(Track track) {
-    final kbps = _streamingQuality.kbps;
-    if (kbps == 0 || _isBitPerfect || !_serverConverts || !streams(track)) return false;
-    return track.format.isLossless || track.format.bitrateKbps > kbps;
-  }
+  bool isConverted(Track track) => _converted(track) != null;
+
+  /// Offline mode: a track plays from the [StreamCache] in whatever quality it was kept.
+  bool isOffline = false;
 
   /// The chosen volume normalization; bit-perfect output skips it.
   VolumeNormalization get normalization => _normalization;
@@ -205,8 +204,9 @@ class WiretuneAudioEngine {
       processing = Localizer.format('SignalProcessingEqualizer', [processing]);
     }
     final access = Localizer.get(_isExclusiveMode ? 'SignalAccessExclusive' : 'SignalAccessShared');
-    final transport = isConverted(track)
-        ? Localizer.format('SignalTransportServerConverted', [_streamingQuality.kbps])
+    final converted = _converted(track);
+    final transport = converted != null
+        ? Localizer.format('SignalTransportServerConverted', [converted.kbps])
         : Localizer.get(
             track.isLocal
                 ? 'SignalTransportLocal'
@@ -236,13 +236,26 @@ class WiretuneAudioEngine {
   void setStreamCache(StreamCache? cache) => _streamCache = cache;
 
   /// Whether [track] comes over the network now: it [streams], and the [StreamCache] hasn't kept it yet.
-  bool fetches(Track track) =>
-      streams(track) && !(_streamCache?.has(cacheKey(track, _converted(track)), _cacheExtension(track)) ?? false);
+  bool fetches(Track track) => streams(track) && !_isKept(track, _converted(track));
 
-  StreamingQuality? _converted(Track track) => isConverted(track) ? _streamingQuality : null;
+  /// The quality [track] is converted to ([isConverted]); null for its file as it is.
+  StreamingQuality? _converted(Track track) {
+    if (_isBitPerfect || !streams(track)) return null;
+    final kbps = _streamingQuality.kbps;
+    final asked = kbps > 0 && _serverConverts && (track.format.isLossless || track.format.bitrateKbps > kbps)
+        ? _streamingQuality
+        : null;
+    if (!isOffline) return asked;
+    final others = StreamingQuality.values.map((quality) => quality.kbps == 0 ? null : quality);
+    return [asked, ...others].firstWhere((quality) => _isKept(track, quality), orElse: () => asked);
+  }
+
+  bool _isKept(Track track, StreamingQuality? converted) =>
+      _streamCache?.has(cacheKey(track, converted), _cacheExtension(track, converted)) ?? false;
 
   /// The kept file's extension: Opus for a conversion, else the track's own format's.
-  String _cacheExtension(Track track) => isConverted(track) ? 'opus' : DownloadService.extensionOf(track.format.codec);
+  static String _cacheExtension(Track track, StreamingQuality? converted) =>
+      converted != null ? 'opus' : DownloadService.extensionOf(track.format.codec);
 
   /// Whether [track] plays over the network: a server track without a downloaded copy.
   bool streams(Track track) => !track.isLocal && _offlineCopy?.call(track) == null;
@@ -338,7 +351,8 @@ class WiretuneAudioEngine {
   void _finishCaching(Track? track) {
     final cache = _streamCache;
     if (track == null || cache == null || !streams(track)) return;
-    unawaited(cache.finish(cacheKey(track, _converted(track)), _cacheExtension(track)));
+    final converted = _converted(track);
+    unawaited(cache.finish(cacheKey(track, converted), _cacheExtension(track, converted)));
   }
 
   void _onAdvanced() {
@@ -549,11 +563,11 @@ class WiretuneAudioEngine {
     final copy = _offlineCopy?.call(track);
     if (copy != null) return copy;
     final token = _streamToken;
-    final converted = isConverted(track);
-    final convert = converted ? 'format=opus&bitrate=${_streamingQuality.kbps}' : null;
+    final converted = _converted(track);
+    final convert = converted == null ? null : 'format=opus&bitrate=${converted.kbps}';
     final query = [?convert, if (token != null) 'token=${Uri.encodeQueryComponent(token)}'];
     final upstream = query.isEmpty ? url : '$url${url.contains('?') ? '&' : '?'}${query.join('&')}';
-    return _streamCache?.sourceFor(cacheKey(track, _converted(track)), _cacheExtension(track), upstream) ?? upstream;
+    return _streamCache?.sourceFor(cacheKey(track, converted), _cacheExtension(track, converted), upstream) ?? upstream;
   }
 
   /// What a server track is kept as in the [StreamCache]: the track, its file's size and time (a changed file is
