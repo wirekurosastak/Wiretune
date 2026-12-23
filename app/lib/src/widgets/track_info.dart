@@ -52,7 +52,7 @@ class TrackInfo extends StatelessWidget {
     final vm = context.vm;
     final colors = context.colors;
     return ListenableBuilder(
-      listenable: Listenable.merge([vm.player, vm.audioSettings]),
+      listenable: Listenable.merge([vm, vm.player, vm.audioSettings]),
       builder: (context, _) {
         final track = vm.player.currentTrack;
         if (track == null) return const SizedBox.shrink();

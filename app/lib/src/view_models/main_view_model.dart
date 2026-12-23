@@ -149,11 +149,11 @@ class MainViewModel extends ChangeNotifier {
     });
 
     _unsubscribers.addAll([
-      audioEngine.trackChanged.listen((_) => _updateStatusText()),
-      audioEngine.bitPerfectChanged.listen((_) => _updateStatusText()),
-      audioEngine.exclusiveModeChanged.listen((_) => _updateStatusText()),
-      audioEngine.stateChanged.listen((_) => _updateStatusText()),
-      audioEngine.devicesChanged.listen((_) => _updateStatusText()),
+      audioEngine.trackChanged.listen((_) => notifyListeners()),
+      audioEngine.bitPerfectChanged.listen((_) => notifyListeners()),
+      audioEngine.exclusiveModeChanged.listen((_) => notifyListeners()),
+      audioEngine.stateChanged.listen((_) => notifyListeners()),
+      audioEngine.devicesChanged.listen((_) => notifyListeners()),
       // A stream that can't be opened: the session finds out whether the server is still there, and says so if not.
       audioEngine.playbackFailed.listen((_) {
         final track = audioEngine.currentTrack;
@@ -162,9 +162,9 @@ class MainViewModel extends ChangeNotifier {
       library.libraryChanged.listen((_) {
         _hidden = null; // the hidden items, and the tracks that name them, may have changed
         _followLocalFolder(); // a scan may have been of another folder
-        _updateStatusText();
+        notifyListeners();
       }),
-      library.scanningStateChanged.listen((_) => _updateStatusText()),
+      library.scanningStateChanged.listen((_) => notifyListeners()),
       session.stateChanged.listen((_) => _onSessionStateChanged()),
       Localizer.instance.languageChanged.listen((_) => _refreshLocalizedTexts()),
       // In offline mode, being out of touch with the server is no error.
@@ -196,8 +196,6 @@ class MainViewModel extends ChangeNotifier {
         showNotice(Localizer.format('ListenQueued', [from, what]));
       }),
     ]);
-
-    _updateStatusText();
   }
 
   final WiretuneAudioEngine audioEngine;
@@ -414,32 +412,22 @@ class MainViewModel extends ChangeNotifier {
   // ── Search ─────────────────────────────────────────────────────────────────────────────────────
 
   String _searchQuery = '';
-  bool _isSearchActive = false;
   bool _isSearchOpen = false;
 
+  /// What is searched for; typing opens the search. It stays when a result is opened, for the way back to the results.
   String get searchQuery => _searchQuery;
   set searchQuery(String value) {
     if (_searchQuery == value) return;
     _searchQuery = value;
     search.updateQuery(value);
-    isSearchActive = value.trim().isNotEmpty;
+    if (value.trim().isNotEmpty) _isSearchOpen = true;
     notifyListeners();
   }
 
-  bool get isSearchActive => _isSearchActive;
-  set isSearchActive(bool value) {
-    if (_isSearchActive == value) return;
-    _isSearchActive = value;
-    if (value) {
-      isSearchOpen = true;
-    } else if (_searchQuery.isNotEmpty) {
-      // A result was opened (the query is kept so that "back" can return to it): leave the search mode.
-      isSearchOpen = false;
-    }
-    notifyListeners();
-  }
+  /// Whether the results are on show.
+  bool get isSearchActive => _isSearchOpen && _searchQuery.trim().isNotEmpty;
 
-  /// The search page of the phone layout.
+  /// Whether the search is open: on a phone its page, also before anything is typed.
   bool get isSearchOpen => _isSearchOpen;
   set isSearchOpen(bool value) {
     if (_isSearchOpen == value) return;
@@ -519,7 +507,7 @@ class MainViewModel extends ChangeNotifier {
     // The sign-in screen is shown over an empty library; leaving it to reach the (empty) app would be a dead end.
     if (_isLoginViewActive && library.tracks.isNotEmpty) return () => isLoginViewActive = false;
 
-    if (_isSearchOpen || _isSearchActive) return closeSearch;
+    if (_isSearchOpen) return closeSearch;
 
     if (player.isQueueOpen) return player.closeQueue;
 
@@ -566,15 +554,14 @@ class MainViewModel extends ChangeNotifier {
     VoidCallback? reopen,
   }) {
     final query = _searchQuery;
-    final fromSearch = _isSearchActive;
+    final fromSearch = isSearchActive;
     // A search that led somewhere is one to remember.
     if (fromSearch) search.rememberQuery();
     final place = _placeNow(
       after: fromSearch
           ? () {
-              _searchQuery = '';
               searchQuery = query;
-              isSearchActive = true;
+              isSearchOpen = true;
             }
           : reopen,
       title: fromSearch ? () => Localizer.get('Search') : null,
@@ -583,7 +570,7 @@ class MainViewModel extends ChangeNotifier {
     if (section != _selectedSection || fromSearch) jumps++;
     open(place.title, _back);
     isNowPlayingOpen = false;
-    isSearchActive = false;
+    isSearchOpen = false;
     _showSection(section);
     notifyListeners();
   }
@@ -655,11 +642,23 @@ class MainViewModel extends ChangeNotifier {
 
   /// The banner over the library while the server's tracks can't play: the server is out of reach, or this device is
   /// no longer signed in to it (the sign-in expired, the password changed, the account was removed).
-  bool isServerOfflineBannerVisible = false;
-  String serverBannerMessage = '';
+  bool get isServerOfflineBannerVisible =>
+      !_bannerDismissed &&
+      session.usesServer &&
+      !session.isOfflineMode &&
+      (session.state == ServerConnectionState.offline || serverBannerNeedsSignIn);
+
+  /// Until the session's state changes.
+  bool _bannerDismissed = false;
+
+  String get serverBannerMessage {
+    if (serverBannerNeedsSignIn) return session.statusMessage ?? Localizer.get('SessionLoginRequired');
+    if (session.usesLocalFolder) return Localizer.format('ServerBannerOffline', [session.serverUrl]);
+    return session.statusMessage ?? Localizer.format('ServerBannerUnreachable', [session.serverUrl]);
+  }
 
   /// The banner's way out: sign in again, rather than reconnect.
-  bool serverBannerNeedsSignIn = false;
+  bool get serverBannerNeedsSignIn => session.state == ServerConnectionState.loginRequired && session.authToken == null;
   bool _isLoginViewActive = false;
 
   bool get isUserLoggedIn => session.isLoggedIn;
@@ -713,7 +712,7 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void dismissServerBanner() {
-    isServerOfflineBannerVisible = false;
+    _bannerDismissed = true;
     notifyListeners();
   }
 
@@ -761,21 +760,10 @@ class MainViewModel extends ChangeNotifier {
 
   void _onSessionStateChanged() {
     _followOfflineMode();
-    if (audioEngine.serverConverts != session.serverConverts) {
-      unawaited(audioEngine.setServerConverts(session.serverConverts));
-      audioSettings.refreshDeviceList(); // the signal path mentions it
-    }
-    final offline = session.state == ServerConnectionState.offline;
-    serverBannerNeedsSignIn = session.state == ServerConnectionState.loginRequired && session.authToken == null;
-    isServerOfflineBannerVisible = session.usesServer && !session.isOfflineMode && (offline || serverBannerNeedsSignIn);
-    serverBannerMessage = serverBannerNeedsSignIn
-        ? session.statusMessage ?? Localizer.get('SessionLoginRequired')
-        : session.usesLocalFolder && offline
-        ? Localizer.format('ServerBannerOffline', [session.serverUrl])
-        : session.statusMessage ?? Localizer.format('ServerBannerUnreachable', [session.serverUrl]);
-
+    unawaited(audioEngine.setServerConverts(session.serverConverts));
+    _bannerDismissed = false;
     if (session.isLoggedIn) _isLoginViewActive = false;
-    _updateStatusText();
+    notifyListeners();
   }
 
   // What the library shows for offline mode: whether it's on, and how many copies there were.
@@ -797,38 +785,34 @@ class MainViewModel extends ChangeNotifier {
 
   /// Why the player could not start (its database can't be opened, say); it then shows only this.
   String? startupError;
-  String statusText = Localizer.get('StatusStarting');
-  String rightFooterStatusText = Localizer.get('FooterLoading');
 
-  void _updateStatusText() {
-    if (_disposed) return;
+  /// The output and its mode.
+  String get statusText {
     final device = audioEngine.currentDevice;
     final mode = Localizer.get(
       audioEngine.isBitPerfect ? 'ModeBitPerfect' : (audioEngine.isExclusiveMode ? 'ModeExclusive' : 'ModeShared'),
     );
     final deviceName = device?.name ?? Localizer.get('DefaultOutput');
-    final driver = device != null && device.driverType.trim().isNotEmpty ? '[${device.driverType}]' : '';
-    statusText = driver.isEmpty ? '$mode • $deviceName' : '$mode • $deviceName $driver';
+    final driver = device?.driverType.trim() ?? '';
+    return driver.isEmpty ? '$mode • $deviceName' : '$mode • $deviceName [$driver]';
+  }
 
-    if (library.isScanning) {
-      rightFooterStatusText = Localizer.get('FooterScanning');
-    } else if (library.tracks.isEmpty) {
-      rightFooterStatusText = Localizer.get('FooterNoTracks');
-    } else {
-      final localCount = library.tracks.where((t) => t.isLocal).length;
-      final serverCount = library.tracks.length - localCount;
-      final counts =
-          '${Localizer.format('ArtistCount', [library.artists.length])} • '
-          '${Localizer.format('AlbumCount', [library.albums.length])} • '
-          '${Localizer.format('TrackCount', [library.tracks.length])}';
-      final origin = localCount > 0 && serverCount > 0
-          ? Localizer.format('FooterLocalAndServer', [localCount, serverCount])
-          : (serverCount > 0
-                ? Localizer.format('FooterServerOnly', [serverCount])
-                : Localizer.format('FooterLocalOnly', [localCount]));
-      rightFooterStatusText = '$counts $origin';
-    }
-    notifyListeners();
+  /// What the library holds, and from where.
+  String get rightFooterStatusText {
+    if (library.isScanning) return Localizer.get('FooterScanning');
+    if (library.tracks.isEmpty) return Localizer.get('FooterNoTracks');
+    final localCount = library.tracks.where((t) => t.isLocal).length;
+    final serverCount = library.tracks.length - localCount;
+    final counts =
+        '${Localizer.format('ArtistCount', [library.artists.length])} • '
+        '${Localizer.format('AlbumCount', [library.albums.length])} • '
+        '${Localizer.format('TrackCount', [library.tracks.length])}';
+    final origin = localCount > 0 && serverCount > 0
+        ? Localizer.format('FooterLocalAndServer', [localCount, serverCount])
+        : (serverCount > 0
+              ? Localizer.format('FooterServerOnly', [serverCount])
+              : Localizer.format('FooterLocalOnly', [localCount]));
+    return '$counts $origin';
   }
 
   // ── Preferences ────────────────────────────────────────────────────────────────────────────────
@@ -928,7 +912,6 @@ class MainViewModel extends ChangeNotifier {
   VolumeNormalization get normalization => audioEngine.normalization;
   set normalization(VolumeNormalization value) {
     audioEngine.setNormalization(value);
-    audioSettings.refreshDeviceList(); // the signal path mentions it
     _remember(_normalizationPreference, value.name);
     notifyListeners();
   }
@@ -971,7 +954,6 @@ class MainViewModel extends ChangeNotifier {
 
   void _applyEqualizer() {
     audioEngine.setEqualizer(_isEqualizerOn ? _equalizer : Equalizer.flat());
-    audioSettings.refreshDeviceList(); // the signal path mentions it
     notifyListeners();
   }
 
@@ -1046,7 +1028,6 @@ class MainViewModel extends ChangeNotifier {
   /// The engine streams in the quality of the network the device is on.
   void _applyStreamingQuality() {
     unawaited(audioEngine.setStreamingQuality(_network == Network.mobile ? mobileStreamingQuality : _streamingQuality));
-    audioSettings.refreshDeviceList(); // the signal path mentions it
     notifyListeners();
   }
 
@@ -1203,7 +1184,6 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void _refreshLocalizedTexts() {
-    _onSessionStateChanged();
     tracks.refresh();
     albums.refreshLocalizedTexts();
     artists.refreshLocalizedTexts();
@@ -1288,12 +1268,11 @@ class MainViewModel extends ChangeNotifier {
       startupError = e is IncompatibleDatabaseException
           ? Localizer.format('StartupDatabaseIncompatible', [e.path ?? ''])
           : Localizer.format('StartupError', ['$e']);
-      statusText = startupError!;
       notifyListeners();
       return;
     }
     // The cached library is usable now; the server connection below may take a while, and so may the local folder.
-    _updateStatusText();
+    notifyListeners();
     unawaited(_readLocalFolder());
     _followLocalFolder();
     updates.start();

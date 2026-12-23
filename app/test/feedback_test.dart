@@ -119,6 +119,21 @@ void main() {
     vm.dispose();
   });
 
+  test('a banner put away stays away, in another language too, until the connection changes', () async {
+    final lib = createLibrary([serverTrack]);
+    final unreachable = MockClient((_) async => throw const SocketException('Connection refused'));
+    final vm = createMainViewModel(lib, null, ServerSession(lib, lib.repository, ServerClient(unreachable)));
+    addTearDown(vm.dispose);
+    await vm.start();
+    expect(vm.isServerOfflineBannerVisible, isTrue);
+
+    vm.dismissServerBanner();
+    vm.changeLanguage('hu');
+    expect(vm.isServerOfflineBannerVisible, isFalse);
+    await vm.retryConnectServer();
+    expect(vm.isServerOfflineBannerVisible, isTrue);
+  });
+
   test('offline mode drops the banner and shows only the downloaded music, until it is turned off', () async {
     final downloaded = TestSupport.makeServerTrack('s2', 'Blue Train', artist: 'John Coltrane', album: 'Blue Train');
     final lib = createLibrary([serverTrack, downloaded]);

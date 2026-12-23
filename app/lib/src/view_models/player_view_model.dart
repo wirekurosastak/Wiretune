@@ -466,13 +466,13 @@ class PlayerViewModel extends ChangeNotifier {
   Track? _nextOffered;
   bool _isGaplessEnabled = true;
 
-  /// Whether the next entry starts without a gap; on by default. Off, each track is opened after the last one ended.
   /// Autoplay: when the queue runs out, music like what played last goes on ([autoplayTracks]); on by default.
   bool isAutoplayEnabled = true;
 
   /// How many tracks autoplay adds at a time.
   static const int autoplayCount = 20;
 
+  /// Whether the next entry starts without a gap; on by default. Off, each track is opened after the last one ended.
   bool get isGaplessEnabled => _isGaplessEnabled;
   set isGaplessEnabled(bool value) {
     if (_isGaplessEnabled == value) return;

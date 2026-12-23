@@ -17,10 +17,7 @@ class ServerSettingsViewModel extends ChangeNotifier {
   }) : _requestFolderAccess = requestFolderAccess {
     localFolder = _library.musicFolder.trim().isNotEmpty ? _library.musicFolder : AppPaths.defaultMusicFolder();
     _unsubscribers.addAll([
-      _library.scanningStateChanged.listen((scanning) {
-        isScanning = scanning;
-        notifyListeners();
-      }),
+      _library.scanningStateChanged.listen((_) => notifyListeners()),
       _session.stateChanged.listen((_) => syncWithSession()),
     ]);
     syncWithSession();
@@ -41,7 +38,7 @@ class ServerSettingsViewModel extends ChangeNotifier {
   String localFolder = '';
 
   /// This device's folder is being scanned (the server's: [isReindexing]).
-  bool isScanning = false;
+  bool get isScanning => _library.isScanning;
   double scanProgress = 0;
 
   bool stayLoggedIn = true;
@@ -554,85 +551,55 @@ class ServerSettingsViewModel extends ChangeNotifier {
   }
 }
 
-/// The output device and the exclusive and bit-perfect switches.
+/// The output device and the exclusive and bit-perfect switches: what the engine says of them now, told on when it
+/// changes.
 class AudioSettingsViewModel extends ChangeNotifier {
   AudioSettingsViewModel(this._engine) {
     _unsubscribers.addAll([
-      _engine.exclusiveModeChanged.listen((_) => _syncWithEngine()),
-      _engine.bitPerfectChanged.listen((_) => _syncWithEngine()),
-      _engine.devicesChanged.listen((_) => refreshDeviceList()),
-      _engine.trackChanged.listen((_) => _updateSignalPath()),
-      _engine.outputMeasured.listen((_) => _updateSignalPath()),
+      _engine.exclusiveModeChanged.listen((_) => notifyListeners()),
+      _engine.bitPerfectChanged.listen((_) => notifyListeners()),
+      _engine.devicesChanged.listen((_) => notifyListeners()),
+      _engine.trackChanged.listen((_) => notifyListeners()),
+      _engine.outputMeasured.listen((_) => notifyListeners()),
     ]);
-    refreshDeviceList();
   }
 
   final WiretuneAudioEngine _engine;
   final List<void Function()> _unsubscribers = [];
 
-  // The engine's own: it tells of a change at once, before the slow restart of the output.
   bool get isExclusiveMode => _engine.isExclusiveMode;
   bool get isBitPerfect => _engine.isBitPerfect;
-  bool isExclusiveAvailable = false;
-  bool isBitPerfectAvailable = false;
-  AudioOutputDevice? selectedDevice;
-  String signalPath = '';
-  String hardwareStatusText = '';
-  List<AudioOutputDevice> availableDevices = const [];
+  List<AudioOutputDevice> get availableDevices => _engine.availableDevices;
+  AudioOutputDevice? get selectedDevice => _engine.currentDevice;
+  bool get isExclusiveAvailable => availableDevices.any((d) => d.isExclusiveSupported);
+  bool get isBitPerfectAvailable => availableDevices.any((d) => d.isBitPerfectSupported && d.isExclusiveSupported);
+  String get signalPath => _engine.signalPathDescription;
+
+  String get hardwareStatusText {
+    final device = _engine.currentDevice;
+    if (device == null) return Localizer.get('AudioNoOutput');
+    final modes = Localizer.get(device.isBitPerfectSupported ? 'AudioModesFull' : 'AudioModesShared');
+    return '${device.name} [${device.driverType}] • $modes';
+  }
 
   /// Whether there is anything to choose: phones, TVs and the system default alone offer no choice.
   bool get hasDeviceChoice => availableDevices.length > 1 || isExclusiveAvailable;
 
-  void refreshDeviceList() {
-    availableDevices = List.of(_engine.availableDevices);
-    selectedDevice = availableDevices.where((d) => d.id == _engine.currentDevice?.id).firstOrNull;
-    isExclusiveAvailable = availableDevices.any((d) => d.isExclusiveSupported);
-    isBitPerfectAvailable = availableDevices.any((d) => d.isBitPerfectSupported && d.isExclusiveSupported);
-    _syncWithEngine();
-  }
+  /// Draws the texts again in a new language.
+  void refreshLocalizedTexts() => notifyListeners();
 
-  void _syncWithEngine() {
-    selectedDevice = availableDevices.where((d) => d.id == _engine.currentDevice?.id).firstOrNull ?? selectedDevice;
-    _updateSignalPath();
-  }
+  Future<void> setExclusiveMode(bool value) => _engine.setExclusiveMode(value);
 
-  /// Re-renders the texts that were computed in the previous language.
-  void refreshLocalizedTexts() => refreshDeviceList(); // the "default output" names are translated
-
-  void _updateSignalPath() {
-    signalPath = _engine.signalPathDescription;
-    final device = _engine.currentDevice;
-    if (device == null) {
-      hardwareStatusText = Localizer.get('AudioNoOutput');
-    } else {
-      final modes = Localizer.get(device.isBitPerfectSupported ? 'AudioModesFull' : 'AudioModesShared');
-      hardwareStatusText = '${device.name} [${device.driverType}] • $modes';
-    }
-    notifyListeners();
-  }
-
-  Future<void> setExclusiveMode(bool value) async {
-    await _engine.setExclusiveMode(value);
-    _syncWithEngine();
-  }
-
-  Future<void> setBitPerfect(bool value) async {
-    await _engine.setBitPerfectMode(value);
-    _syncWithEngine();
-  }
+  Future<void> setBitPerfect(bool value) => _engine.setBitPerfectMode(value);
 
   Future<void> selectDevice(AudioOutputDevice? device) async {
-    if (device == null || device.id == _engine.currentDevice?.id) return;
-    selectedDevice = device;
-    notifyListeners();
-    await _engine.setOutputDevice(device);
-    _syncWithEngine();
+    if (device == null || device.id == selectedDevice?.id) return;
+    final selected = _engine.setOutputDevice(device);
+    notifyListeners(); // at once: the output's restart is slow
+    await selected;
   }
 
-  Future<void> refreshDevices() async {
-    await _engine.refreshDevices();
-    refreshDeviceList();
-  }
+  Future<void> refreshDevices() => _engine.refreshDevices();
 
   @override
   void dispose() {

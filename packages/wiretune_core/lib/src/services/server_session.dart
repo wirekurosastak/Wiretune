@@ -26,7 +26,6 @@ enum ServerConnectionState { notConfigured, connecting, offline, setupRequired, 
 class ServerSession {
   ServerSession(this._library, this._settings, [ServerClient? client]) : _client = client ?? ServerClient() {
     _unsubscribers.addAll([
-      Localizer.instance.languageChanged.listen((_) => stateChanged.emit(null)),
       _library.favoriteToggled.listen((track) => _change(() => _pushFavorite(track))),
       _library.playRecorded.listen((track) {
         _unsentPlays.add((track.id, DateTime.now().toUtc()));
