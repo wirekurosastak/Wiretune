@@ -336,7 +336,6 @@ class _ChevronPainter extends CustomPainter {
   bool shouldRepaint(_ChevronPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// A computer's sidebar pin, at its top right: pinned, the sidebar stays out beside the page.
 /// Collapses the pinned sidebar to its icons, or brings the whole of it back, as Claude's sidebar button does: a panel
 /// with its left part marked.
 class _CollapseButton extends StatefulWidget {
@@ -399,6 +398,7 @@ class _PanelIcon extends CustomPainter {
   bool shouldRepaint(_PanelIcon oldDelegate) => oldDelegate.color != color;
 }
 
+/// A computer's sidebar pin, at its top right: pinned, the sidebar stays out beside the page.
 class _PinButton extends StatefulWidget {
   const _PinButton();
 
@@ -542,20 +542,26 @@ class _Content extends StatelessWidget {
   );
 }
 
-/// A page's top and bottom edges fade, where it scrolls past them.
+/// A page's top and bottom edges fade, where it scrolls past them: over [height] on any screen, so that a tall one's
+/// fade doesn't reach into the page's title.
 class _PageFade extends StatelessWidget {
   const _PageFade({super.key, required this.child});
+
+  static const double height = 24;
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) => ShaderMask(
-    shaderCallback: (rect) => const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
-      stops: [0.0, 0.035, 0.965, 1.0],
-    ).createShader(rect),
+    shaderCallback: (rect) {
+      final part = math.min(0.5, height / math.max(1.0, rect.height));
+      return LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+        stops: [0, part, 1 - part, 1],
+      ).createShader(rect);
+    },
     blendMode: BlendMode.dstIn,
     child: child,
   );
