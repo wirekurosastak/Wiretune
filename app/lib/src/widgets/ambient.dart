@@ -27,6 +27,27 @@ class AmbientArtwork extends StatefulWidget {
   final bool drift;
   final double opacity;
 
+  /// The most light a wash gives back (relative luminance, 0 to 1), and from where it is held back towards that.
+  static const double _brightest = 0.26, _heldFrom = 0.14;
+
+  /// Deepens the light parts of a wash ([rgba], its pixels), keeping their hue, so that the muted text on it reads
+  /// (4.5:1) on a white or a pastel cover too. A cover that isn't light stays as it is.
+  @visibleForTesting
+  static void deepen(Uint8List rgba) {
+    for (var i = 0; i + 3 < rgba.length; i += 4) {
+      final light = 0.2126 * _linear[rgba[i]] + 0.7152 * _linear[rgba[i + 1]] + 0.0722 * _linear[rgba[i + 2]];
+      if (light <= _heldFrom) continue;
+      const room = _brightest - _heldFrom;
+      final held = _heldFrom + room * (1 - math.exp((_heldFrom - light) / room));
+      final scale = math.pow(held / light, 1 / 2.2);
+      for (var c = i; c < i + 3; c++) {
+        rgba[c] = (rgba[c] * scale).round();
+      }
+    }
+  }
+
+  static final List<double> _linear = [for (var v = 0; v < 256; v++) math.pow(v / 255, 2.2).toDouble()];
+
   @override
   State<AmbientArtwork> createState() => _AmbientArtworkState();
 }
@@ -171,7 +192,7 @@ class _AmbientArtworkState extends State<AmbientArtwork> with SingleTickerProvid
     _updateDrift();
   }
 
-  static Future<ui.Image> _soften(ui.Image source) {
+  static Future<ui.Image> _soften(ui.Image source) async {
     final recorder = ui.PictureRecorder();
     final src = Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble());
     // Drawn a little past the edges, so the blur has colour to pull in there instead of transparency.
@@ -185,7 +206,25 @@ class _AmbientArtworkState extends State<AmbientArtwork> with SingleTickerProvid
         ..colorFilter = const ColorFilter.matrix(_saturate),
     );
     final picture = recorder.endRecording();
-    return picture.toImage(_size, _size).whenComplete(picture.dispose);
+    final soft = await picture.toImage(_size, _size).whenComplete(picture.dispose);
+    final pixels = await soft.toByteData();
+    if (pixels == null) return soft;
+    soft.dispose();
+    final deepened = pixels.buffer.asUint8List();
+    AmbientArtwork.deepen(deepened);
+    final buffer = await ui.ImmutableBuffer.fromUint8List(deepened);
+    final descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: _size,
+      height: _size,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    final codec = await descriptor.instantiateCodec();
+    final frame = await codec.getNextFrame();
+    codec.dispose();
+    descriptor.dispose();
+    buffer.dispose();
+    return frame.image;
   }
 
   @override

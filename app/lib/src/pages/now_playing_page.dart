@@ -107,7 +107,7 @@ class NowPlayingPage extends StatelessWidget {
                                             style: TextStyle(
                                               fontSize: FontSizes.small,
                                               fontWeight: FontWeight.w600,
-                                              color: colors.textMain.withValues(alpha: 0.75),
+                                              color: colors.textMain.withValues(alpha: 0.85),
                                             ),
                                           ),
                                           if (from != null) ...[
