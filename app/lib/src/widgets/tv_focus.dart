@@ -1,11 +1,7 @@
 // Copyright (C) 2026 wirekurosastak. Licensed under the GNU AGPL v3 with the additional terms in NOTICE.md.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
@@ -155,69 +151,6 @@ class TvFocusArea extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Keeps what the keyboard or a remote focuses in the page ([child]) in full view, clear of the fade at the page's
-/// edges. Flutter alone scrolls it to the very edge, under the fade, and under a table's pinned column headers
-/// ([PinnedColumnHeaders]) a header's height short of that: out of sight.
-class FocusReveal extends StatefulWidget {
-  const FocusReveal({super.key, required this.child});
-
-  final Widget child;
-
-  /// How far from the page's edges it stays: the fade's height.
-  static const double margin = 24;
-
-  @override
-  State<FocusReveal> createState() => _FocusRevealState();
-}
-
-class _FocusRevealState extends State<FocusReveal> {
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_onFocus);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeListener(_onFocus);
-    super.dispose();
-  }
-
-  void _onFocus() {
-    // A finger doesn't leave its focus behind to follow.
-    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
-    // Once Flutter's own scroll is laid out.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
-  }
-
-  void _reveal() {
-    final focused = FocusManager.instance.primaryFocus?.context;
-    if (!mounted || focused == null || !focused.mounted) return;
-    if (focused.findAncestorStateOfType<_FocusRevealState>() != this) return;
-    final position = Scrollable.maybeOf(focused, axis: Axis.vertical)?.position;
-    final box = focused.findRenderObject();
-    final viewport = RenderAbstractViewport.maybeOf(box);
-    if (position == null || !position.hasContentDimensions || box is! RenderBox || !box.hasSize) return;
-    if (viewport is! RenderBox) return;
-    final height = (viewport as RenderBox).size.height;
-    final margin = math.max(0.0, math.min(FocusReveal.margin, (height - box.size.height) / 2));
-    final bottom = MatrixUtils.transformRect(box.getTransformTo(viewport), Offset.zero & box.size).bottom;
-    var to = position.pixels;
-    if (bottom + margin > height) {
-      to += bottom + margin - height;
-    } else {
-      // Under what is pinned at the top, too.
-      to = math.min(to, viewport!.getOffsetToReveal(box, 0).offset - margin);
-    }
-    to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
-    if ((to - position.pixels).abs() < 1) return;
-    unawaited(position.animateTo(to, duration: const Duration(milliseconds: 120), curve: Curves.easeOut));
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 /// On a TV, an outline round a row, a tile or a card ([child]) while the remote is on it or on something in it. With it

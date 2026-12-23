@@ -200,10 +200,9 @@ the case in `Localizer.lookup`, and update the tests.
 
 ### An animation
 
-- What moves on its own while music plays runs on a computer only (`AppPlatform.isDesktop`): a phone pays
-  for every frame with its battery, and a TV's slow graphics need theirs for the remote.
-- What changes often (a progress bar, the logo) sits in a `RepaintBoundary` of its own, or everything round it is
-  painted with it.
+What moves on its own while music plays runs on a computer only (`AppPlatform.isDesktop`): every frame costs a phone
+battery, and a TV has few to spare. What changes often sits in a `RepaintBoundary`, so that nothing round it is drawn
+again.
 
 ### App icons
 

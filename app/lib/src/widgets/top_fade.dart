@@ -6,9 +6,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../platform.dart';
+
 /// The top edge of a list under a header that stays: once the list has scrolled, what goes under it fades out, as at
 /// the page's bottom edge; at the list's top nothing does, nor while a table's headers are pinned there
-/// ([PinnedColumnHeaders]), under which its rows fade instead.
+/// ([PinnedColumnHeaders]), under which its rows fade instead. Not on a TV, as at the page's edges.
 class TopFade extends StatefulWidget {
   const TopFade({super.key, this.top = 0, required this.child});
 
@@ -61,6 +63,7 @@ class _TopFadeState extends State<TopFade> {
 
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.current.isTv) return widget.child;
     return NotificationListener<Notification>(
       onNotification: _onScroll,
       child: _TopFadeScope(
@@ -103,7 +106,9 @@ class _TopFadeScope extends InheritedWidget {
 }
 
 /// A table's column headers over its [rows], as slivers: once they reach the top of the list they stay there while
-/// the rows go on under them, fading out below them as at the list's edge; at the table's end they go up with it.
+/// the rows go on under them, fading out below them as at the list's edge; at the table's end they go up with it. On a TV
+/// they scroll away with the rows: Flutter brings the row a remote goes down to a pinned header's height short of into
+/// view.
 class PinnedColumnHeaders extends StatefulWidget {
   const PinnedColumnHeaders({super.key, required this.headers, required this.rows});
 
@@ -143,7 +148,10 @@ class _PinnedColumnHeadersState extends State<PinnedColumnHeaders> {
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
     slivers: [
-      PinnedHeaderSliver(key: _headers, child: widget.headers),
+      if (AppPlatform.current.isTv)
+        SliverToBoxAdapter(child: widget.headers)
+      else
+        PinnedHeaderSliver(key: _headers, child: widget.headers),
       _FadeUnder(sliver: widget.rows),
     ],
   );

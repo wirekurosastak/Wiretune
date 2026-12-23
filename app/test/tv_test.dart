@@ -10,6 +10,7 @@ import 'package:wiretune/src/view_models/app_section.dart';
 import 'package:wiretune/src/widgets/cards.dart';
 import 'package:wiretune/src/widgets/player_controls.dart';
 import 'package:wiretune/src/widgets/tab_page_list.dart';
+import 'package:wiretune/src/widgets/track_list.dart';
 import 'package:wiretune/src/widgets/tv_focus.dart';
 import 'package:wiretune_core/wiretune_core.dart';
 
@@ -142,12 +143,13 @@ void main() {
       }
 
       final bar = tester.getRect(find.byType(PlayButton).last).top;
-      // The fade at the page's edges stays clear of it.
       void expectInView() {
         final rect = focus().rect;
-        final headers = tester.getRect(find.text(Localizer.get('ColTitle').toUpperCase()).first);
-        expect(rect.bottom, lessThan(bar - FocusReveal.margin), reason: 'row ${row()} above the player bar');
-        expect(rect.top, greaterThan(headers.bottom), reason: 'row ${row()} under the column headers');
+        final page = tester.getRect(
+          find.ancestor(of: find.byType(TrackSliver), matching: find.byType(CustomScrollView)),
+        );
+        expect(rect.bottom, lessThan(bar), reason: 'row ${row()} above the player bar');
+        expect(rect.top, greaterThanOrEqualTo(page.top), reason: 'row ${row()} below the page\'s top');
       }
 
       await press(LogicalKeyboardKey.arrowRight);

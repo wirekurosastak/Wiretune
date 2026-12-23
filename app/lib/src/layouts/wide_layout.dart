@@ -56,9 +56,7 @@ class WideLayout extends StatelessWidget {
                 excluding: vm.isLoginViewActive,
                 child: Column(
                   children: [
-                    const RepaintBoundary(
-                      child: TvFocusArea(area: TvArea.header, child: WideHeader()),
-                    ),
+                    const TvFocusArea(area: TvArea.header, child: WideHeader()),
                     if (vm.isServerOfflineBannerVisible) const _OfflineBanner(),
                     const UpdateBanner(
                       phone: false,
@@ -66,9 +64,7 @@ class WideLayout extends StatelessWidget {
                     ),
                     Expanded(child: _Body(vm: vm)),
                     const SizedBox(height: gap),
-                    const RepaintBoundary(
-                      child: TvFocusArea(area: TvArea.player, child: WidePlayerBar()),
-                    ),
+                    const TvFocusArea(area: TvArea.player, child: WidePlayerBar()),
                     const WideStatusLine(),
                   ],
                 ),
@@ -139,9 +135,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
         framed: widget.vm.theme == WiretuneTheme.dark,
         child: TvFocusArea(
           area: TvArea.content,
-          child: FocusTraversalGroup(
-            child: FocusReveal(child: _Content(vm: widget.vm)),
-          ),
+          child: FocusTraversalGroup(child: _Content(vm: widget.vm)),
         ),
       ),
     );
@@ -402,7 +396,8 @@ class _Content extends StatelessWidget {
 }
 
 /// A page's top and bottom edges fade, where it scrolls past them: over [height] on any screen, so that a tall one's
-/// fade doesn't reach into the page's title.
+/// fade doesn't reach into the page's title. Not on a TV: the row the remote is on stops at the very edge, and the fade
+/// is drawn over the whole page at every frame.
 class _PageFade extends StatelessWidget {
   const _PageFade({super.key, required this.child});
 
@@ -411,19 +406,22 @@ class _PageFade extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-    shaderCallback: (rect) {
-      final part = math.min(0.5, height / math.max(1.0, rect.height));
-      return LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: const [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
-        stops: [0, part, 1 - part, 1],
-      ).createShader(rect);
-    },
-    blendMode: BlendMode.dstIn,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    if (AppPlatform.current.isTv) return child;
+    return ShaderMask(
+      shaderCallback: (rect) {
+        final part = math.min(0.5, height / math.max(1.0, rect.height));
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+          stops: [0, part, 1 - part, 1],
+        ).createShader(rect);
+      },
+      blendMode: BlendMode.dstIn,
+      child: child,
+    );
+  }
 }
 
 /// Two fingers on a touch screen, or a touchpad's pinch, spread or pinched over the page: its tiles grow or shrink
