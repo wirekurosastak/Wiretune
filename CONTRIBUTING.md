@@ -40,7 +40,7 @@ Report security problems as described in [SECURITY.md](SECURITY.md), never in a 
 
 - **Fix the root cause, and add a test that fails without the fix.** Server behavior: against the real server
   (`ServerFixture` in `server/test/support.dart`). Logic: unit tests. What people see: widget tests
-  (`app/test/app_shell_test.dart`). A test that needs `ffmpeg` or another tool skips itself when it's missing
+  over the whole interface (`app/test/shell_support.dart`). A test that needs `ffmpeg` or another tool skips itself when it's missing
   (`hasTool`).
 - **Every screen must work** in the wide and phone layouts, with large fonts, and with a TV remote: focus must reach
   everything, and nothing may be hover-only or drag-only. `app_shell_test.dart` renders every section at several

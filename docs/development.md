@@ -103,6 +103,8 @@ one file with `dart test test/remote_test.dart`, or filter by name with `--name 
 - Server tests start a real server per test, over a generated music folder.
 - Core tests use real SQLite and files encoded with `ffmpeg`.
 - App tests render every section in both layouts, both themes and several sizes.
+  Those of the whole interface start from `shell_support.dart` (`setUpShell`, `pumpApp`) and have a file per topic:
+  the player, the list pages, the detail pages, Settings, the search, the TV.
 
 Tests that need `ffmpeg`, `dbus-daemon` or `libmpv` are skipped when it's missing: watch the skip count. Of the real
 audio driver they cover only what needs no sound (a source that can't be opened). Nothing automated covers the media
