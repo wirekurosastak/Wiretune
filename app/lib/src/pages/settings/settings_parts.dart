@@ -280,9 +280,6 @@ class Choices<T> extends StatelessWidget {
   };
 }
 
-/// Between a card's settings.
-const Widget settingGap = SizedBox(height: Gaps.large);
-
 /// Between a card's parts.
 class CardDivider extends StatelessWidget {
   const CardDivider({super.key});

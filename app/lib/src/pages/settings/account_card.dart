@@ -332,7 +332,7 @@ class _AccountCardState extends State<AccountCard> {
             ),
             StatusLine(server.statusMessage, isError: server.isServerOffline),
             if (server.offersOfflineMode) ...[
-              settingGap,
+              const SizedBox(height: Gaps.large),
               SwitchRow(
                 title: context.tr('OfflineMode'),
                 hint: context.tr('OfflineModeHint'),

@@ -132,14 +132,14 @@ class AudioCard extends StatelessWidget {
                 value: vm.isGaplessEnabled,
                 onChanged: (v) => vm.isGaplessEnabled = v,
               ),
-              settingGap,
+              const SizedBox(height: Gaps.large),
               SwitchRow(
                 title: context.tr('SettingsAutoplay'),
                 hint: context.tr('SettingsAutoplayHint'),
                 value: vm.isAutoplayEnabled,
                 onChanged: (v) => vm.isAutoplayEnabled = v,
               ),
-              settingGap,
+              const SizedBox(height: Gaps.large),
               SettingText(
                 title: context.tr('SettingsNormalization'),
                 hint: context.tr('SettingsNormalizationHint'),
@@ -155,7 +155,7 @@ class AudioCard extends StatelessWidget {
                 // Bit-perfect output is never normalized.
                 onChanged: audio.isBitPerfect ? null : (mode) => vm.normalization = mode,
               ),
-              settingGap,
+              const SizedBox(height: Gaps.large),
               SwitchRow(
                 title: context.tr('SettingsEqualizer'),
                 hint: context.tr('SettingsEqualizerHint'),
@@ -183,7 +183,7 @@ class AudioCard extends StatelessWidget {
                   onChanged: vm.setEqualizerPreset,
                 ),
               ],
-              settingGap,
+              const SizedBox(height: Gaps.large),
               SettingText(
                 title: context.tr('SettingsStreamingQuality'),
                 hint: context.tr('SettingsStreamingQualityHint'),

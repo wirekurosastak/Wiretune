@@ -10,7 +10,7 @@ import '../../theme/app_theme.dart';
 import '../wide_layout.dart';
 
 /// The small dot of the status line, slowly fading in and out while music plays, as the logo breathes; a steady one
-/// otherwise and off a computer ([AppPlatform.movesWithMusic]), so that an idle window draws nothing.
+/// otherwise and off a computer, so that an idle window draws nothing.
 class _PulsingDot extends StatefulWidget {
   const _PulsingDot({required this.color, required this.size, required this.pulsing});
 
@@ -42,7 +42,7 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
   }
 
   void _animate() {
-    final pulse = widget.pulsing && AppPlatform.current.movesWithMusic;
+    final pulse = widget.pulsing && AppPlatform.current.isDesktop;
     if (pulse && !_controller.isAnimating) {
       _controller.repeat(reverse: true);
     } else if (!pulse && _controller.isAnimating) {

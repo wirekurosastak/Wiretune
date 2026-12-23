@@ -282,24 +282,10 @@ class _HeartIconState extends State<HeartIcon> with SingleTickerProviderStateMix
   );
 }
 
-/// What a progress bar follows: every position update, or off a computer ([AppPlatform.movesWithMusic]) only the whole
-/// seconds, so that it is drawn once a second there.
+/// What a progress bar follows: every position update, or off a computer only the whole seconds, so that it is drawn
+/// once a second there.
 Listenable progressOf(PlayerViewModel player) =>
-    AppPlatform.current.movesWithMusic ? player.position : player.elapsedSeconds;
-
-/// [builder] with every step of the progress ([listenable]), painted apart from what is round it: the player bar isn't
-/// drawn again for each.
-class _ProgressPainted extends StatelessWidget {
-  const _ProgressPainted({required this.listenable, required this.builder});
-
-  final Listenable listenable;
-  final TransitionBuilder builder;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ListenableBuilder(listenable: listenable, builder: builder),
-  );
-}
+    AppPlatform.current.isDesktop ? player.position : player.elapsedSeconds;
 
 /// A thin line, how far the song has played: under the playing track's row over a phone's queue or lyrics, and between
 /// the mini player and the navigation, as YouTube Music has it. On a phone it is drawn once a second ([progressOf]).
@@ -314,29 +300,31 @@ class SongProgressLine extends StatelessWidget {
     final player = context.vm.player;
     final colors = context.colors;
     return ExcludeSemantics(
-      child: _ProgressPainted(
-        listenable: progressOf(player),
-        builder: (context, _) {
-          final total = player.durationSeconds;
-          final done = total <= 0 ? 0.0 : (player.positionSeconds / total).clamp(0.0, 1.0);
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(rounded ? 1 : 0),
-            child: SizedBox(
-              height: 2,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(color: colors.palette.surface2),
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: done,
-                    child: ColoredBox(color: colors.accent),
-                  ),
-                ],
+      child: RepaintBoundary(
+        child: ListenableBuilder(
+          listenable: progressOf(player),
+          builder: (context, _) {
+            final total = player.durationSeconds;
+            final done = total <= 0 ? 0.0 : (player.positionSeconds / total).clamp(0.0, 1.0);
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(rounded ? 1 : 0),
+              child: SizedBox(
+                height: 2,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: colors.palette.surface2),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: done,
+                      child: ColoredBox(color: colors.accent),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -369,51 +357,54 @@ class _SeekBarState extends State<SeekBar> {
       color: colors.textMuted,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    return _ProgressPainted(
-      listenable: Listenable.merge([player, progressOf(player)]),
-      builder: (context, _) {
-        final total = player.durationSeconds;
-        final value = (_dragValue ?? player.positionSeconds).clamp(0.0, total > 0 ? total : 1.0);
-        final max = total > 0 ? total : 1.0;
-        // While the knob is held, the time it is at shows over it (the slider's own bubble), where the finger
-        // doesn't cover it.
-        final slider = SizedBox(
-          height: 28,
-          child: Slider(
-            value: value,
-            max: max,
-            label: formatClock(Duration(milliseconds: (value * 1000).round())),
-            onChanged: player.currentTrack == null ? null : (v) => setState(() => _dragValue = v),
-            onChangeEnd: (v) {
-              player.seekTo(Duration(milliseconds: (v * 1000).round()));
-              setState(() => _dragValue = null);
-            },
-          ),
-        );
-        final elapsed = Text(formatClock(Duration(milliseconds: (value * 1000).round())), style: timeStyle);
-        final length = Text(formatClock(player.duration), style: timeStyle);
-        if (widget.timesBelow) {
-          return Column(
+    // Painted apart from what is round it, which isn't drawn again for every step of the progress.
+    return RepaintBoundary(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([player, progressOf(player)]),
+        builder: (context, _) {
+          final total = player.durationSeconds;
+          final value = (_dragValue ?? player.positionSeconds).clamp(0.0, total > 0 ? total : 1.0);
+          final max = total > 0 ? total : 1.0;
+          // While the knob is held, the time it is at shows over it (the slider's own bubble), where the finger
+          // doesn't cover it.
+          final slider = SizedBox(
+            height: 28,
+            child: Slider(
+              value: value,
+              max: max,
+              label: formatClock(Duration(milliseconds: (value * 1000).round())),
+              onChanged: player.currentTrack == null ? null : (v) => setState(() => _dragValue = v),
+              onChangeEnd: (v) {
+                player.seekTo(Duration(milliseconds: (v * 1000).round()));
+                setState(() => _dragValue = null);
+              },
+            ),
+          );
+          final elapsed = Text(formatClock(Duration(milliseconds: (value * 1000).round())), style: timeStyle);
+          final length = Text(formatClock(player.duration), style: timeStyle);
+          if (widget.timesBelow) {
+            return Column(
+              children: [
+                slider,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SeekBar.inset),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [elapsed, length]),
+                ),
+              ],
+            );
+          }
+          return Row(
             children: [
-              slider,
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SeekBar.inset),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [elapsed, length]),
+              SizedBox(
+                width: 46,
+                child: Align(alignment: Alignment.centerRight, child: elapsed),
               ),
+              Expanded(child: slider),
+              SizedBox(width: 46, child: length),
             ],
           );
-        }
-        return Row(
-          children: [
-            SizedBox(
-              width: 46,
-              child: Align(alignment: Alignment.centerRight, child: elapsed),
-            ),
-            Expanded(child: slider),
-            SizedBox(width: 46, child: length),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }

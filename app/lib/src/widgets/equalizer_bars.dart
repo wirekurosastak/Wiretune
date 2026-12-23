@@ -10,8 +10,8 @@ import '../platform.dart';
 import '../theme/app_theme.dart';
 
 /// The four bars that mark the track the player is on (14 px tall, in the accent colour). While it plays ([playing])
-/// they bounce, each bar on its own period, so together they never repeat in step. Paused, and off a computer
-/// ([AppPlatform.movesWithMusic]), they stand still.
+/// they bounce, each bar on its own period, so together they never repeat in step. Paused, and off a computer,
+/// they stand still.
 class EqualizerBars extends StatefulWidget {
   const EqualizerBars({super.key, required this.playing, this.color});
 
@@ -44,7 +44,7 @@ class _EqualizerBarsState extends State<EqualizerBars> with SingleTickerProvider
   }
 
   void _animate() {
-    final bounce = widget.playing && AppPlatform.current.movesWithMusic;
+    final bounce = widget.playing && AppPlatform.current.isDesktop;
     if (bounce && !_ticker.isActive) {
       _ticker.start();
     } else if (!bounce && _ticker.isActive) {

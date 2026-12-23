@@ -9,7 +9,7 @@ import 'package:flutter/scheduler.dart';
 import '../platform.dart';
 import '../view_models/app_section.dart';
 
-/// Wiretune's animated logo: eight bars that breathe while music plays (on a computer, [AppPlatform.movesWithMusic]), and
+/// Wiretune's animated logo: eight bars that breathe while music plays (on a computer only), and
 /// a wave that sweeps across them (and recolours them in the section's accent) whenever the user navigates: left to right going down or
 /// in, right to left going up or back.
 class NavVisualizer extends StatefulWidget {
@@ -52,7 +52,7 @@ class _NavVisualizerState extends State<NavVisualizer> with SingleTickerProvider
   double _pulse = 0;
   Duration _last = Duration.zero;
 
-  bool get _breathing => widget.isPlaying && AppPlatform.current.movesWithMusic;
+  bool get _breathing => widget.isPlaying && AppPlatform.current.isDesktop;
 
   @override
   void didUpdateWidget(NavVisualizer old) {

@@ -6,6 +6,7 @@ import 'package:wiretune_core/wiretune_core.dart';
 
 import '../../app_scope.dart';
 import '../../localization.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/devices.dart';
 import 'settings_parts.dart';
 
@@ -62,7 +63,7 @@ class _RemoteCardState extends State<RemoteCard> {
               onChanged: (value) => vm.deviceName = value,
             ),
             StatusLine(vm.remoteStatus, isError: vm.hasRemoteProblem),
-            settingGap,
+            const SizedBox(height: Gaps.large),
             SettingText(
               title: context.tr('DeviceSharing'),
               hint: context.tr('DeviceSharingHint'),

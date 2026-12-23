@@ -6,6 +6,7 @@ import 'package:wiretune_core/wiretune_core.dart';
 
 import '../../app_scope.dart';
 import '../../localization.dart';
+import '../../theme/app_theme.dart';
 import '../../view_models/app_section.dart';
 import 'settings_parts.dart';
 
@@ -27,7 +28,7 @@ class AppearanceCard extends StatelessWidget {
             selected: vm.language,
             onChanged: vm.changeLanguage,
           ),
-          settingGap,
+          const SizedBox(height: Gaps.large),
           SettingText(title: context.tr('Theme'), hint: context.tr('SettingsThemeHint')),
           Choices(
             [(WiretuneTheme.airy, context.tr('ThemeAiry')), (WiretuneTheme.dark, context.tr('ThemeDark'))],
@@ -41,7 +42,7 @@ class AppearanceCard extends StatelessWidget {
             value: vm.useOnlineLyrics,
             onChanged: (v) => vm.useOnlineLyrics = v,
           ),
-          settingGap,
+          const SizedBox(height: Gaps.large),
           SwitchRow(
             title: context.tr('SettingsPerformanceStats'),
             hint: context.tr('SettingsPerformanceStatsHint'),

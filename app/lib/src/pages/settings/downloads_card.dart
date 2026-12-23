@@ -44,7 +44,7 @@ class DownloadsCard extends StatelessWidget {
             context.trf('DownloadsLocation', [downloads.destinationDirectory]),
             style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
           ),
-          settingGap,
+          const SizedBox(height: Gaps.large),
           SwitchRow(
             title: context.tr('DownloadsSyncMode'),
             hint: context.tr('DownloadsSyncModeHint'),
@@ -52,7 +52,7 @@ class DownloadsCard extends StatelessWidget {
             onChanged: downloads.setSyncModeEnabled,
           ),
           if (context.vm.hasMobileData) ...[
-            settingGap,
+            const SizedBox(height: Gaps.large),
             SwitchRow(
               title: context.tr('DownloadsSyncOnMobileData'),
               hint: context.tr('DownloadsSyncOnMobileDataHint'),
@@ -61,7 +61,7 @@ class DownloadsCard extends StatelessWidget {
             ),
           ],
           if (downloads.hasAnything) ...[
-            settingGap,
+            const SizedBox(height: Gaps.large),
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(

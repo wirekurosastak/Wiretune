@@ -52,7 +52,7 @@ class AboutCard extends StatelessWidget {
         ),
         // Only a copy that a release can update looks for one (not a debug build, iOS or Tizen).
         if (vm.updates.isSupported) ...[
-          settingGap,
+          const SizedBox(height: Gaps.large),
           Row(
             children: [
               Expanded(
@@ -78,7 +78,7 @@ class AboutCard extends StatelessWidget {
             ],
           ),
         ],
-        settingGap,
+        const SizedBox(height: Gaps.large),
         OutlinedButton.icon(
           onPressed: () => showLicensePage(
             context: context,
