@@ -424,9 +424,7 @@ class _PhonePageHeader extends StatelessWidget {
                         if (action is PlayShuffleButtons)
                           action
                         else
-                          // The sort says the most ("Hinzugefügt ↓"): a little wider than the others.
                           Expanded(
-                            flex: i == 0 ? 5 : 4,
                             child: SizedBox(height: PhoneChrome.controlHeight, child: action),
                           ),
                       ],
