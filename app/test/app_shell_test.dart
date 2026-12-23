@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:wiretune/src/app.dart';
 import 'package:wiretune/src/layouts/phone_layout.dart';
+import 'package:wiretune/src/layouts/wide/player_bar.dart';
+import 'package:wiretune/src/layouts/wide/sidebar.dart';
 import 'package:wiretune/src/layouts/wide_layout.dart';
 import 'package:wiretune/src/pages/library_pages.dart';
 import 'package:wiretune/src/pages/now_playing_page.dart';
@@ -5238,7 +5240,7 @@ void main() {
     expect(collapse, findsNothing, reason: 'not while unpinned');
     vm.isSidebarPinned = true;
     await settle(tester);
-    final sidebar = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_Sidebar');
+    final sidebar = find.byType(WideSidebar);
     final label = find.descendant(of: sidebar, matching: find.text(Localizer.get('NavAlbums')));
     expect(label, findsOneWidget);
     final pageAt = tester.getTopLeft(find.byType(TabPageList)).dx;
@@ -5272,7 +5274,7 @@ void main() {
       vm.navigateTo(AppSection.albums);
       await settle(tester);
       Finder named(String type) => find.byWidgetPredicate((widget) => '${widget.runtimeType}' == type);
-      Rect sidebar() => tester.getRect(named('_Sidebar'));
+      Rect sidebar() => tester.getRect(find.byType(WideSidebar));
       double page() => tester.getRect(named('_Content')).left;
       expect(sidebar().right, lessThanOrEqualTo(0), reason: 'out of sight');
       expect(page(), WideLayout.gap);
@@ -5336,7 +5338,7 @@ void main() {
   testWidgets("a computer's sidebar pin keeps it out beside the page", (tester) async {
     final vm = await pumpApp(tester, const Size(1400, 900));
     Finder named(String type) => find.byWidgetPredicate((widget) => '${widget.runtimeType}' == type);
-    Rect sidebar() => tester.getRect(named('_Sidebar'));
+    Rect sidebar() => tester.getRect(find.byType(WideSidebar));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(700, 870));
     addTearDown(mouse.removePointer);
@@ -5368,7 +5370,7 @@ void main() {
     AppPlatform.forTesting(system: 'android');
     await pumpApp(tester, const Size(1400, 900));
     expect(find.byType(WideLayout), findsOneWidget);
-    final sidebar = tester.getRect(find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_Sidebar'));
+    final sidebar = tester.getRect(find.byType(WideSidebar));
     expect(sidebar.left, WideLayout.gap);
     expect(find.byTooltip(Localizer.get('PinSidebar')), findsNothing);
     expect(find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_EdgeHint'), findsNothing);
@@ -5394,7 +5396,7 @@ void main() {
     }))!;
     await tester.pumpWidget(WiretuneApp(vm: vm));
     await settle(tester);
-    final bar = find.byWidgetPredicate((widget) => '${widget.runtimeType}' == '_PlayerBar');
+    final bar = find.byType(WidePlayerBar);
     expect(vm.player.queueItems, isEmpty);
     expect(bar, findsOneWidget);
     expect(find.descendant(of: bar, matching: find.byType(VolumeButton)), findsOneWidget);

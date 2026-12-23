@@ -49,9 +49,9 @@ For contributors. Pull request rules and the pre-push checks: [CONTRIBUTING.md](
 | | |
 |---|---|
 | `view_models/` | What the player shows and does: `MainViewModel` (navigation, settings), `PlayerViewModel` (the queue, playback, remote control), one view model per area |
-| `layouts/` | The wide and the phone layout |
-| `pages/` | The pages |
-| `widgets/` | Parts shared by the pages: cards and tiles, track lists, the ⋮ menus, page headers, player controls |
+| `layouts/` | The wide layout (its header, sidebar, player bar and status line in `wide/`) and the phone layout |
+| `pages/` | The pages; Settings has a file for each card in `settings/` |
+| `widgets/` | Parts shared by the pages: cards and tiles, track lists, the ⋮ menus, title bars, detail headers, sort buttons, player controls |
 | `audio/` | `MediaKitAudioDriver` (libmpv), `TizenAudioDriver`, the media session |
 | `theme/` | Colors |
 | `debug/` | [UI automation](#ui-automation) |
@@ -191,7 +191,7 @@ the case in `Localizer.lookup`, and update the tests.
 
 - A new section starts with an `AppSection` value. The compiler then points to the switches that need its page, icon
   and place in `navVisualOrder`.
-- Add it by hand to the sidebar in `layouts/wide_layout.dart` and, if it belongs there, the phone's bottom bar in
+- Add it by hand to the sidebar in `layouts/wide/sidebar.dart` and, if it belongs there, the phone's bottom bar in
   `layouts/phone_layout.dart`.
 - A persistent setting is a key in the `settings` table, read and written through `LibraryService`.
 - Anything the back button must respect goes in `MainViewModel.tryNavigateBack()`.
