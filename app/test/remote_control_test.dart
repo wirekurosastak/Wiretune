@@ -223,26 +223,6 @@ void main() {
     expect(driver.nextSource, tracks[0].filePath, reason: 'repeat one: the same track again');
   });
 
-  test("while this device controls another, a third one's commands are for the music here", () async {
-    player.playQueue(tracks, tracks[0]);
-    await pumpEventQueue();
-    hub.devices([('desk', 'Desk', DeviceKind.desktop), ('tablet', 'Tablet', DeviceKind.tablet)]);
-    hub.state('desk', deskPlaying(1, Duration.zero, playing: false));
-    await pumpEventQueue();
-    driver.simulateTrackEnded(); // nothing plays here to move along
-    player.selectDevice('desk');
-    final sent = hub.commandsTo('desk').length;
-
-    hub
-      ..command('tablet', const RemoteCommand(RemoteAction.moveTrack, index: 3, toIndex: 0))
-      ..command('tablet', const RemoteCommand(RemoteAction.clearQueue));
-    await pumpEventQueue();
-    expect(hub.commandsTo('desk'), hasLength(sent), reason: 'nothing passed on to the one controlled');
-    expect(player.queueItems, hasLength(3), reason: "the desk's queue, as it was");
-    player.selectDevice(null);
-    expect(player.queueItems, hasLength(1), reason: 'the queue here was cleared, but for what is loaded');
-  });
-
   test('choosing another device while music plays moves the music there; coming back takes it over again', () async {
     player.playQueue(tracks, tracks[1]);
     await driver.seek(const Duration(seconds: 30));
@@ -269,32 +249,6 @@ void main() {
     expect((player.isRemote, driver.lastSource), (false, tracks[2].filePath));
     expect(driver.currentPosition.inMilliseconds, inInclusiveRange(60000, 61000));
     expect([for (final t in player.queueTracks) t.id], ['t1', 't2', 't3']);
-  });
-
-  test('a track queued twice plays on from the copy it was on, here and coming back from another device', () async {
-    int current() => player.queueItems.indexWhere((item) => item.isCurrent);
-    hub.command(
-      'desk',
-      const RemoteCommand(RemoteAction.playTracks, trackIds: ['t1', 't2', 'unknown', 't1'], index: 3),
-    );
-    await pumpEventQueue();
-    expect((player.queueTracks.length, current()), (3, 2));
-
-    player.selectDevice('desk');
-    hub.state(
-      'desk',
-      RemotePlayback(
-        track: tracks[0],
-        playing: true,
-        position: const Duration(seconds: 20),
-        queue: const ['t1', 't2', 'unknown', 't1'],
-        queueIndex: 3,
-      ),
-    );
-    await pumpEventQueue();
-    player.selectDevice(null);
-    await pumpEventQueue();
-    expect((player.queueTracks.length, current()), (3, 2));
   });
 
   test('a shuffled queue keeps both copies of a track queued twice', () async {

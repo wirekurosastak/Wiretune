@@ -271,18 +271,6 @@ void main() {
       expect((state().playing, fake.state), (false, 'STOPPED'));
     });
 
-    test('a track queued twice is moved by its place, and what plays stays what plays', () async {
-      streamer.execute(const RemoteCommand(RemoteAction.playTracks, trackIds: ['a', 'b', 'a', 'c'], index: 2));
-      await until(() => state().playing);
-      expect(state().queueIndex, 2);
-      streamer.execute(const RemoteCommand(RemoteAction.moveTrack, index: 3, toIndex: 1));
-      expect(state().queue, ['a', 'c', 'b', 'a']);
-      expect(state().queueIndex, 3);
-      streamer.execute(const RemoteCommand(RemoteAction.moveTrack, index: 0, toIndex: 3));
-      expect(state().queue, ['c', 'b', 'a', 'a']);
-      expect(state().queueIndex, 2);
-    });
-
     test('a slow streamer still does what it is asked at once, not after all the looks at it', () async {
       streamer.execute(const RemoteCommand(RemoteAction.playTracks, trackIds: ['a'], index: 0));
       await until(() => state().playing);

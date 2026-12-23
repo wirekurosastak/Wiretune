@@ -303,7 +303,6 @@ class WiretuneAudioEngine {
 
     final source = _resolveSource(track);
     if (source == null || source.isEmpty) {
-      await _driver.stop(); // not the last track on under this one's name
       playbackFailed.emit(Localizer.format('EngineNoSource', [track.title]));
       return;
     }

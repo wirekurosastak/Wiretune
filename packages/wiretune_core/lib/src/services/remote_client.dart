@@ -79,7 +79,13 @@ class RemoteClient {
 
   /// Closed for good: see [RemoteRules.closeReplaced]; 1008 and 1009 say the server did not accept a message, which
   /// sending it again would not change.
-  static const Set<int> _final = {RemoteRules.closeReplaced, RemoteRules.closeSignedOut, 1008, 1009};
+  static const Set<int> _final = {
+    RemoteRules.closeReplaced,
+    RemoteRules.closeTooManyDevices,
+    RemoteRules.closeSignedOut,
+    1008,
+    1009,
+  };
 
   final ServerSession _session;
 
@@ -277,8 +283,7 @@ class RemoteClient {
     }
     _channel = channel;
     _channelUrl = url;
-    // Too many devices stands until the server takes this one in ([_onDevices]).
-    if (_problem != RemoteProblem.tooManyDevices) _setProblem(null);
+    _setProblem(null);
     channel.messages.listen(
       _onMessage,
       onDone: () => _onClosed(channel, url, token),
@@ -305,16 +310,14 @@ class RemoteClient {
     _devices.clear();
     devicesChanged.emit(null);
     final code = channel.closeCode();
-    if (code == RemoteRules.closeTooManyDevices) {
-      // One of the others may go: asked again later, as when the connection itself is refused for it.
-      _setProblem(RemoteProblem.tooManyDevices);
-      _retryLater();
-      return;
-    }
     if (_final.contains(code)) {
       // Until the session signs in again (or to another server): retrying would only be refused again.
       _refusedFor = (url, token);
-      _setProblem(code == RemoteRules.closeReplaced ? RemoteProblem.replaced : RemoteProblem.ended);
+      _setProblem(switch (code) {
+        RemoteRules.closeReplaced => RemoteProblem.replaced,
+        RemoteRules.closeTooManyDevices => RemoteProblem.tooManyDevices,
+        _ => RemoteProblem.ended,
+      });
       WiretuneLog.info('RemoteClient', 'The server ended remote control (code $code).');
       // A password change ends the connection and hands the session a new token at about the same time: with that
       // one, connect again.
@@ -436,7 +439,6 @@ class RemoteClient {
   void _onDevices(Object? list) {
     if (list is! List) return;
     _retryDelay = firstRetry; // the server took this player in
-    _setProblem(null);
     final online = <String, RemoteDevice>{};
     for (final entry in list) {
       if (entry is! Map) continue;

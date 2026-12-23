@@ -475,7 +475,7 @@ class DownloadService {
         while (_canDownload && !_runAgain) {
           final job = await _nextJob();
           if (job == null) {
-            _errorKey = null; // nothing is left that failed: it was removed, or waits for Wi-Fi now
+            _errorKey = null; // what failed was removed, or waits for Wi-Fi now
             break;
           }
           if (!await _perform(job)) break;
@@ -629,10 +629,6 @@ class DownloadService {
 
     final response = await _http.send(request).timeout(_idleTimeout);
     final status = response.statusCode;
-    if (status != 200 && status != 206) {
-      // Not the file: read to its end, or the connection stays open.
-      unawaited(response.stream.drain<void>().catchError((Object _) {}));
-    }
     if (status == 401 || status == 403) throw const _Refused();
     if (status == 404 || status == 410) throw const _Gone();
     if (status == 416) {

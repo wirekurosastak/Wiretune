@@ -491,11 +491,6 @@ void main() {
     await engine.playTrack(Track(title: 'Nowhere', filePath: ''));
     expect(driver.playCalls, 0);
     expect(failures.single, contains('Nowhere'));
-
-    // The one before it doesn't play on under its name.
-    await engine.playTrack(TestSupport.makeTrack('l', 'Local'));
-    await engine.playTrack(Track(title: 'Nowhere', filePath: ''));
-    expect(driver.state, PlaybackState.stopped);
   });
 
   test("a stream that can't be opened is the server's doing, told without its address; a file's error stays", () async {

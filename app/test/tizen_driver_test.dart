@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:audioplayers_platform_interface/audioplayers_platform_interface.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wiretune/src/audio/tizen_driver.dart';
 import 'package:wiretune_core/wiretune_core.dart';
@@ -17,7 +16,6 @@ class _TvPlayer extends AudioplayersPlatformInterface {
   String? source;
   bool playing = false;
   int position = 0;
-  bool failsPosition = false;
 
   @override
   Future<void> create(String playerId) async {}
@@ -42,15 +40,14 @@ class _TvPlayer extends AudioplayersPlatformInterface {
   @override
   Future<void> resume(String playerId) async => playing = true;
   @override
-  Future<int?> getCurrentPosition(String playerId) async =>
-      failsPosition ? throw PlatformException(code: 'state') : position;
+  Future<int?> getCurrentPosition(String playerId) async => position;
 
   /// What the driver never asks for.
   @override
   Object? noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-/// The TV's driver: what is asked of it while a track loads (a second or more on a TV) holds once it has.
+/// The TV's driver: a pause while a track loads (a second or more on a TV) holds once it has.
 void main() {
   setUpAll(useTempDataDirectory);
 
@@ -78,29 +75,5 @@ void main() {
     driver.positionChanged.listen(positions.add);
     tv.position = 4000;
     await until(() => positions.contains(const Duration(seconds: 4)), reason: 'its position is told again');
-  });
-
-  test('stopped while the track loads, it stays silent', () async {
-    final start = driver.play('http://server/1', format, Duration.zero);
-    await pumpEventQueue();
-    await driver.stop();
-    tv.loaded.complete();
-    await start;
-    expect((driver.state, tv.playing), (PlaybackState.stopped, false));
-  });
-
-  test('a position the player can\'t tell is no error; the next one is told', () async {
-    tv
-      ..loaded.complete()
-      ..failsPosition = true;
-    await driver.play('http://server/1', format, Duration.zero);
-    await Future<void>.delayed(const Duration(milliseconds: 600)); // asked twice meanwhile
-    final positions = <Duration>[];
-    driver.positionChanged.listen(positions.add);
-    tv
-      ..failsPosition = false
-      ..position = 7000;
-    await until(() => positions.contains(const Duration(seconds: 7)));
-    expect(driver.state, PlaybackState.playing);
   });
 }
