@@ -214,6 +214,23 @@ void main() {
     skip: Directory('/dev/shm').existsSync() ? false : 'no second file system to try it on',
   );
 
+  test('an evening of skipping leaves only the last few unfinished tracks open and on the disk', () async {
+    List<String> unfinished() =>
+        [for (final file in Directory(cache.workDirectory).listSync()) p.basename(file.path)]..sort();
+    for (var i = 10; i < 20; i++) {
+      await get(cache.sourceFor('t$i', 'flac', upstream('t$i')), 'bytes=0-99999'); // skipped a third in
+    }
+    expect(unfinished(), [for (var i = 14; i < 20; i++) 't$i.part.flac']);
+
+    // Gone back to: one of the last goes on where it was, an earlier one starts anew; both are kept once whole.
+    served = 0;
+    await get(cache.sourceFor('t15', 'flac', upstream('t15')), 'bytes=100000-');
+    expect(cache.has('t15', 'flac'), isTrue);
+    expect(served, track.length - 100000);
+    await get(cache.sourceFor('t10', 'flac', upstream('t10')));
+    expect(File(p.join(folder.path, 't10.flac')).readAsBytesSync(), track);
+  });
+
   test('the folder keeps to its limit, the tracks played longest ago going first', () async {
     await cache.close();
     cache = StreamCache(folder.path, limitBytes: track.length * 2);

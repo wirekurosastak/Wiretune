@@ -18,7 +18,8 @@ import 'wiretune_log.dart';
 /// skipped after a few seconds costs nothing extra. Once every byte of a track has come by (in one go, or in the pieces
 /// the player's seeks asked for), the file is kept, and the next [sourceFor] gives its path. The oldest files go
 /// once the folder is over [limitBytes]. A track not complete yet is written in [workDirectory] (private to the app),
-/// until the app closes, and moved into [directory] once it is whole, so only whole tracks are ever seen there. The
+/// for the last few tracks only ([_mostPartials]), and moved into [directory] once it is whole, so only whole tracks are
+/// ever seen there. The
 /// files have their audio extension (Android lets an app put only audio files into the music folder), and a `.nomedia`
 /// file keeps them out of other music apps.
 class StreamCache {
@@ -47,8 +48,13 @@ class StreamCache {
   /// Where each track the relay serves comes from on the server, by its key.
   final Map<String, String> _upstreams = {};
 
-  /// The tracks being filled in, by key.
+  /// The tracks being filled in, by key, the one used last at the end.
   final Map<String, _Partial> _partials = {};
+
+  /// How many tracks are filled in at a time: the one that plays, the next one opened ahead, and the last ones skipped,
+  /// which may be gone back to. Each holds a file open and what came of it on the disk; an evening of skipping would
+  /// otherwise use up both.
+  static const int _mostPartials = 6;
 
   /// Opens the relay, and clears what an earlier run left unfinished.
   Future<void> start() async {
@@ -293,9 +299,12 @@ class StreamCache {
   }
 
   _Partial? _partial(String name, int total) {
-    final existing = _partials[name];
-    if (existing != null && existing.total == total) return existing;
+    final existing = _partials.remove(name);
+    if (existing != null && existing.total == total) return _partials[name] = existing; // the last used now
     existing?.close();
+    while (_partials.length >= _mostPartials) {
+      _partials.remove(_partials.keys.first)!.discard();
+    }
     try {
       return _partials[name] = _Partial(File(p.join(workDirectory, _partName(name))), total);
     } on FileSystemException catch (e) {
@@ -406,6 +415,16 @@ class _Partial {
       _raf.closeSync();
     } catch (_) {
       // Closed already.
+    }
+  }
+
+  /// Given up: what came of it goes. A stream of it still going by plays on, and is not kept.
+  void discard() {
+    close();
+    try {
+      file.deleteSync();
+    } on FileSystemException {
+      // Cleared at the next start.
     }
   }
 }
