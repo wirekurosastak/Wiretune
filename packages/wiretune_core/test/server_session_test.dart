@@ -65,6 +65,7 @@ void main() {
       addTearDown(session.dispose);
       await session.connect('http://nas:5200');
       expect(session.statusMessage, endsWith(' $says'));
+      expect(says.allMatches(session.statusMessage!), hasLength(1));
     }
   });
 
