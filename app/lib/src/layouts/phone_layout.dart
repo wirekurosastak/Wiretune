@@ -458,7 +458,7 @@ class _NavItem extends StatelessWidget {
                     const SizedBox(height: 3),
                     DefaultTextStyle(
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontSizes.caption,
                         fontWeight: lit > 0.5 ? FontWeight.w700 : FontWeight.w600,
                         color: tint,
                       ),
@@ -681,13 +681,13 @@ class _OfflineBanner extends StatelessWidget {
             color: colors.danger,
             size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: Gaps.small),
           Expanded(
             child: Text(
               vm.serverBannerMessage,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.small, color: colors.textMain),
             ),
           ),
           TextButton(
@@ -803,7 +803,7 @@ class _MiniTrack extends StatelessWidget {
     return Row(
       children: [
         cover,
-        const SizedBox(width: 12),
+        const SizedBox(width: Gaps.medium),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -814,7 +814,7 @@ class _MiniTrack extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: FontSizes.large,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.2,
                   color: colors.textMain,
@@ -822,14 +822,14 @@ class _MiniTrack extends StatelessWidget {
               ),
               const SizedBox(height: 1),
               if (current && player.isRemote && !error)
-                const PlayingOnLabel(fontSize: 11.5)
+                const PlayingOnLabel(fontSize: FontSizes.small)
               else
                 Text(
                   error ? player.errorMessage! : (current ? player.nowPlayingArtist : track.artist),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontSizes.small,
                     fontWeight: FontWeight.w500,
                     color: error ? colors.danger : colors.textMuted,
                   ),

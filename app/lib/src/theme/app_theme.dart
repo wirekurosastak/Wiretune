@@ -69,8 +69,69 @@ abstract final class Radii {
   /// The floating panels and the player bar, dialogs and sheets.
   static const double panel = 20;
 
+  /// A notice: a pill while it is one line.
+  static const double notice = 30;
+
   /// Round ends: more than half the height of anything.
   static const double pill = 999;
+}
+
+/// The sizes of text, one scale for every screen: a text takes the step of what it says.
+abstract final class FontSizes {
+  /// Tags, the marks on a cover, a table's column headings, the equalizer's labels.
+  static const double tag = 10;
+
+  /// A group's heading in capitals, the times of a seek bar, a computer's status line, a phone's navigation.
+  static const double caption = 11;
+
+  /// What a setting does, a note under a field, a tile's or a computer row's second line.
+  static const double small = 12;
+
+  /// Running text, buttons, a table's cells, a phone row's second line.
+  static const double body = 13;
+
+  /// What something is called on a computer (a row, a tile), a setting, a dialog's text.
+  static const double name = 14;
+
+  /// What a phone's row is called, a text being typed.
+  static const double large = 15;
+
+  /// The title of a card, a sheet or a dialog, and a page's in the phone's bar.
+  static const double title = 17;
+
+  /// The song in the full-screen player, a line of its lyrics, an empty page's message.
+  static const double heading = 20;
+
+  /// The name on a phone's album, artist or playlist page, the best match of a search, a figure.
+  static const double display = 24;
+
+  /// A phone page's title.
+  static const double phonePage = 28;
+
+  /// A page's title.
+  static const double page = 34;
+
+  /// The name on an album, artist or playlist page.
+  static const double hero = 46;
+}
+
+/// The gaps between things, one scale for every screen. What an eye or a finger lines up (a row's insets, a button's
+/// size) keeps its own measure beside it.
+abstract final class Gaps {
+  /// Between a text and its second line, or a list's rows.
+  static const double tiny = 4;
+
+  /// Between buttons, or choices, side by side.
+  static const double small = 8;
+
+  /// Between an icon and its text, a title and what it is of, a field and the next.
+  static const double medium = 12;
+
+  /// Between the settings of a card, or a page's cards.
+  static const double large = 16;
+
+  /// Between the groups of a page.
+  static const double section = 24;
 }
 
 final Map<(int, bool, bool), ThemeData> _themes = {};
@@ -127,7 +188,11 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
     visualDensity: isTv ? VisualDensity.comfortable : VisualDensity.standard,
     dividerColor: palette.glassBorder,
     // Text fields write in bodyLarge: 15 px, a step above the 13–14 px of the text around them, not two.
-    textTheme: textTheme.copyWith(bodyLarge: textTheme.bodyLarge!.copyWith(fontSize: 15)),
+    // Set tighter than Material does, as text this small on a dark page reads.
+    textTheme: textTheme.copyWith(
+      bodyLarge: textTheme.bodyLarge!.copyWith(fontSize: FontSizes.large, letterSpacing: 0.1),
+      bodyMedium: textTheme.bodyMedium!.copyWith(letterSpacing: 0.1),
+    ),
     iconTheme: IconThemeData(color: palette.textMain),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 500),
@@ -136,7 +201,7 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
         borderRadius: BorderRadius.circular(Radii.small),
         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 12, offset: Offset(0, 4))],
       ),
-      textStyle: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+      textStyle: const TextStyle(color: Colors.white, fontSize: FontSizes.small, fontWeight: FontWeight.w500),
     ),
     // Sliders: a 4 px rail, the played part a glowing accent gradient, and a small white knob that grows while dragged.
     sliderTheme: SliderThemeData(
@@ -159,7 +224,7 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
       valueIndicatorColor: palette.modal,
       valueIndicatorStrokeColor: palette.glassBorder,
       valueIndicatorTextStyle: TextStyle(
-        fontSize: 13,
+        fontSize: FontSizes.body,
         fontWeight: FontWeight.w600,
         color: palette.textMain,
         fontFeatures: const [FontFeature.tabularFigures()],
@@ -211,7 +276,7 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
             foregroundColor: onAccent,
             disabledBackgroundColor: palette.surface2,
             minimumSize: const Size(0, 40),
-            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.1),
+            textStyle: const TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, letterSpacing: 0.1),
             shape: stadium,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           ).copyWith(
@@ -237,7 +302,7 @@ ThemeData buildTheme({required Color accent, required bool isTv, bool desktopFon
             foregroundColor: palette.textMain,
             backgroundColor: palette.surface1,
             minimumSize: const Size(0, 40),
-            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.1),
+            textStyle: const TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, letterSpacing: 0.1),
             side: BorderSide(color: palette.glassBorder),
             shape: stadium,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

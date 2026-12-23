@@ -93,7 +93,7 @@ class NowPlayingPage extends StatelessWidget {
                                     listenable: vm.player,
                                     builder: (context, _) {
                                       if (vm.player.isRemote) {
-                                        return const Center(child: PlayingOnLabel(fontSize: 12));
+                                        return const Center(child: PlayingOnLabel(fontSize: FontSizes.small));
                                       }
                                       // What the queue was played from, as Spotify and TIDAL say it; else only that it
                                       // plays.
@@ -105,7 +105,7 @@ class NowPlayingPage extends StatelessWidget {
                                             context.tr(from == null ? 'NowPlaying' : 'PlayingFrom'),
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                              fontSize: 12.5,
+                                              fontSize: FontSizes.small,
                                               fontWeight: FontWeight.w600,
                                               color: colors.textMain.withValues(alpha: 0.75),
                                             ),
@@ -118,7 +118,7 @@ class NowPlayingPage extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
-                                                fontSize: 13.5,
+                                                fontSize: FontSizes.body,
                                                 fontWeight: FontWeight.w700,
                                                 color: colors.textMain,
                                               ),
@@ -473,7 +473,7 @@ class _NowPlayingRow extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: Gaps.medium),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +485,7 @@ class _NowPlayingRow extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 16,
+                                    fontSize: FontSizes.title,
                                     letterSpacing: -0.2,
                                     fontWeight: FontWeight.w700,
                                     color: colors.textMain,
@@ -496,7 +496,11 @@ class _NowPlayingRow extends StatelessWidget {
                                   player.nowPlayingArtist,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: colors.accent),
+                                  style: TextStyle(
+                                    fontSize: FontSizes.body,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.accent,
+                                  ),
                                 ),
                               ],
                             ),
@@ -507,11 +511,11 @@ class _NowPlayingRow extends StatelessWidget {
                   ),
                 ),
                 // Over the queue or the lyrics the controls are covered: Play stays here, where the mini player has it.
-                const SizedBox(width: 12),
+                const SizedBox(width: Gaps.medium),
                 const PlayButton(size: 40),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Gaps.medium),
             const SongProgressLine(),
           ],
         ),
@@ -828,7 +832,7 @@ class _TrackTab extends StatelessWidget {
                         child: track == null
                             ? null
                             : preview != null
-                            ? PlayerTags(track: track, fontSize: 11)
+                            ? PlayerTags(track: track, fontSize: FontSizes.caption)
                             // A tap tells more: the file and the way it takes to the speakers.
                             : Semantics(
                                 button: true,
@@ -837,7 +841,7 @@ class _TrackTab extends StatelessWidget {
                                   onTap: () => showTrackInfo(context),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(vertical: 8),
-                                    child: PlayerTags(track: track, fontSize: 11),
+                                    child: PlayerTags(track: track, fontSize: FontSizes.caption),
                                   ),
                                 ),
                               ),
@@ -886,7 +890,7 @@ class _TrackTab extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Gaps.medium),
                   SizedBox.square(
                     dimension: _heartBox,
                     child: preview == null
@@ -904,7 +908,10 @@ class _TrackTab extends StatelessWidget {
               if (preview == null && player.hasError)
                 Padding(
                   padding: const EdgeInsets.only(right: _TrackTab.edge),
-                  child: Text(player.errorMessage!, style: TextStyle(fontSize: 12, color: colors.danger)),
+                  child: Text(
+                    player.errorMessage!,
+                    style: TextStyle(fontSize: FontSizes.small, color: colors.danger),
+                  ),
                 ),
             ],
           ),
@@ -917,10 +924,10 @@ class _TrackTab extends StatelessWidget {
   }
 
   static TextStyle _titleStyle(WiretuneColors colors) =>
-      TextStyle(fontSize: 21, letterSpacing: -0.5, fontWeight: FontWeight.w800, color: colors.textMain);
+      TextStyle(fontSize: FontSizes.heading, letterSpacing: -0.5, fontWeight: FontWeight.w800, color: colors.textMain);
 
   static TextStyle _artistStyle(WiretuneColors colors) =>
-      TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.accent);
+      TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w600, color: colors.accent);
 }
 
 class _QueueTab extends StatelessWidget {
@@ -947,7 +954,7 @@ class _QueueTab extends StatelessWidget {
                     context.trf('TrackCount', [player.queueItems.length - player.upcomingQueueStart]),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: colors.textMuted),
+                    style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                   ),
                 ),
                 // With a large font and long words the two buttons shrink to the row's width.
@@ -972,7 +979,7 @@ class _QueueTab extends StatelessWidget {
                             icon: const Icon(Icons.clear_all_rounded, size: 20),
                             label: Text(
                               context.tr('ClearQueue'),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ),
@@ -1015,7 +1022,7 @@ class _LyricsTab extends StatelessWidget {
               child: Text(
                 lyrics.sourceText,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: colors.textMuted),
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
               ),
             ),
         ],
@@ -1189,7 +1196,7 @@ class _PlayerMenu extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 20, color: lit ? colors.accent : colors.textMuted),
-          const SizedBox(width: 14),
+          const SizedBox(width: Gaps.medium),
           Flexible(child: Text(text)),
         ],
       ),

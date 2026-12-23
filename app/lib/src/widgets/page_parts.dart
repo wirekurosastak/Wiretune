@@ -52,7 +52,7 @@ class PageHeader extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 34,
+                  fontSize: FontSizes.page,
                   height: 1.1,
                   letterSpacing: -1.0,
                   fontWeight: FontWeight.w800,
@@ -66,7 +66,7 @@ class PageHeader extends StatelessWidget {
                     subtitle!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.textMuted),
+                    style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w500, color: colors.textMuted),
                   ),
                 ),
             ],
@@ -467,7 +467,11 @@ class _WideBackBarState extends State<_WideBackBar> {
   static const double _rowTop = 8, _left = 20, _right = 30;
   static const double _titleLeft = _left + PinnedTitleBar.buttonSize + 8;
   static const double _titleMiddle = _rowTop + (PinnedTitleBar.height - _rowTop) / 2;
-  static const TextStyle _rowTitle = TextStyle(fontSize: 20, letterSpacing: -0.4, fontWeight: FontWeight.w800);
+  static const TextStyle _rowTitle = TextStyle(
+    fontSize: FontSizes.heading,
+    letterSpacing: -0.4,
+    fontWeight: FontWeight.w800,
+  );
 
   @override
   void dispose() {
@@ -583,7 +587,7 @@ class _WideBackBarState extends State<_WideBackBar> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Gaps.small),
                   // A shrinking title is drawn over the row (below); one that doesn't comes in here.
                   Expanded(
                     child: rest != null
@@ -705,7 +709,7 @@ class _PhonePageHeader extends StatelessWidget {
     final colors = context.colors;
     final buttons = PinnedTitleBar.hasBar(context) ? null : _topButtons(context);
     final titleStyle = TextStyle(
-      fontSize: 27,
+      fontSize: FontSizes.phonePage,
       letterSpacing: -0.7,
       fontWeight: FontWeight.w800,
       color: colors.textMain,
@@ -757,7 +761,7 @@ class _PhonePageHeader extends StatelessWidget {
                   child: Row(
                     children: [
                       for (final (i, action) in actions.indexed) ...[
-                        if (i > 0) const SizedBox(width: 10),
+                        if (i > 0) const SizedBox(width: Gaps.small),
                         if (action is PlayShuffleButtons)
                           action
                         else
@@ -782,7 +786,7 @@ Widget _fading(BuildContext context, String text) {
     text,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: TextStyle(fontSize: 12, color: context.colors.textMuted),
+    style: TextStyle(fontSize: FontSizes.small, color: context.colors.textMuted),
   );
   final collapse = PinnedTitleBar.collapseOf(context);
   if (collapse == null) return line;
@@ -906,7 +910,11 @@ class PinnedTitleBar extends StatefulWidget {
   static const double _collapse = 56;
 
   /// The bar's title, as large as a title ends up in it.
-  static const TextStyle _barTitle = TextStyle(fontSize: 17, letterSpacing: -0.3, fontWeight: FontWeight.w800);
+  static const TextStyle _barTitle = TextStyle(
+    fontSize: FontSizes.title,
+    letterSpacing: -0.3,
+    fontWeight: FontWeight.w800,
+  );
 
   /// The page's first sliver: over a computer's or a tablet's detail page, the room its row of the way back stands
   /// in, which stays (a table's headers pin under it) and takes the pointer there; elsewhere nothing.
@@ -1623,7 +1631,7 @@ class SectionLabel extends StatelessWidget {
     child: Text(
       text.toUpperCase(),
       style: TextStyle(
-        fontSize: 11.5,
+        fontSize: FontSizes.caption,
         letterSpacing: 1.5,
         fontWeight: FontWeight.w800,
         color: context.colors.textMuted,
@@ -1690,27 +1698,27 @@ class EmptyState extends StatelessWidget {
                       child: Icon(icon, size: 34, color: colors.accent),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Gaps.large),
                   Text(
                     title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: FontSizes.heading,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.4,
                       color: colors.textMain,
                     ),
                   ),
                   if (hint != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Gaps.small),
                     Text(
                       hint!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13.5, height: 1.45, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.body, height: 1.45, color: colors.textMuted),
                     ),
                   ],
                   if (actions.isNotEmpty) ...[
-                    const SizedBox(height: 22),
+                    const SizedBox(height: Gaps.section),
                     Wrap(spacing: 12, runSpacing: 10, alignment: WrapAlignment.center, children: actions),
                   ],
                 ],
@@ -2095,7 +2103,7 @@ class _FastScrollerState extends State<FastScroller> {
                                               text,
                                               maxLines: 1,
                                               style: TextStyle(
-                                                fontSize: 24,
+                                                fontSize: FontSizes.display,
                                                 fontWeight: FontWeight.w800,
                                                 color: colors.onAccent,
                                               ),

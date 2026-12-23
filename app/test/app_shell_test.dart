@@ -2488,7 +2488,10 @@ void main() {
     expect(tester.getRect(barName).height, moreOrLessEquals(nameRect.height, epsilon: 0.5));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await settle(tester);
-    expect(tester.getRect(barName).height, moreOrLessEquals(nameRect.height * 17 / 24, epsilon: 0.5));
+    expect(
+      tester.getRect(barName).height,
+      moreOrLessEquals(nameRect.height * FontSizes.title / FontSizes.display, epsilon: 0.5),
+    );
     expect(tester.getRect(barName).left, moreOrLessEquals(4 + PinnedTitleBar.buttonSize, epsilon: 0.5));
     expect(tester.getCenter(barName).dy, moreOrLessEquals(PinnedTitleBar.height / 2, epsilon: 0.5));
     // Scrolled far down, the album's menu is still at hand (the bar's ⋮ is over the rows', the last).
@@ -2525,10 +2528,10 @@ void main() {
     expect(find.byTooltip(Localizer.get('NavSettings')), findsOneWidget);
     scroll().jumpTo(28);
     await settle(tester);
-    expect(size(), inExclusiveRange(full * 17 / 27, full));
+    expect(size(), inExclusiveRange(full * FontSizes.title / FontSizes.phonePage, full));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await settle(tester);
-    expect(size(), moreOrLessEquals(full * 17 / 27, epsilon: 0.5));
+    expect(size(), moreOrLessEquals(full * FontSizes.title / FontSizes.phonePage, epsilon: 0.5));
     expect(tester.getCenter(shrinking).dy, moreOrLessEquals(PinnedTitleBar.height / 2, epsilon: 0.5));
     expect(inBar(find.byTooltip(Localizer.get('Back'))), findsNothing);
     await tester.tap(find.byTooltip(Localizer.get('Search')));
@@ -2545,7 +2548,7 @@ void main() {
     vm.navigateTo(AppSection.tracks);
     await settle(tester);
     expect(find.text('Take 2'), findsNothing, reason: 'still scrolled');
-    expect(size(), moreOrLessEquals(full * 17 / 27, epsilon: 0.5));
+    expect(size(), moreOrLessEquals(full * FontSizes.title / FontSizes.phonePage, epsilon: 0.5));
     expect(tester.getCenter(shrinking).dy, moreOrLessEquals(PinnedTitleBar.height / 2, epsilon: 0.5));
   });
 
@@ -2600,7 +2603,7 @@ void main() {
     await settle(tester);
     vm.playlists.createPlaylist('Mix', vm.library.tracks.take(30).toList());
     await settle(tester);
-    final risen = find.byWidgetPredicate((w) => w is Text && w.data == 'Mix' && w.style?.fontSize == 17);
+    final risen = find.byWidgetPredicate((w) => w is Text && w.data == 'Mix' && w.style?.fontSize == FontSizes.title);
     expect(shown(risen), 0);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await settle(tester);
@@ -4981,7 +4984,10 @@ void main() {
       final title = tester.getRect(
         find
             .byWidgetPredicate(
-              (widget) => widget is Text && widget.data == Localizer.get(name) && (widget.style?.fontSize ?? 0) >= 27,
+              (widget) =>
+                  widget is Text &&
+                  widget.data == Localizer.get(name) &&
+                  (widget.style?.fontSize ?? 0) >= FontSizes.phonePage,
             )
             .first,
       );
@@ -5773,7 +5779,8 @@ void main() {
     (tester) async {
       // One album of 13 tracks, and three: those no longer fit under the card, where the artist still goes.
       for (final albums in [1, 3]) {
-        final vm = await pumpApp(tester, const Size(1400, 900), () async {
+        await tester.pumpWidget(const SizedBox.shrink()); // the last round's app goes, or its results stay on show
+        final vm = await pumpApp(tester, const Size(1400, 1300), () async {
           final library = createLibrary([
             for (var a = 1; a <= albums; a++)
               for (var i = 1; i <= 13; i++)

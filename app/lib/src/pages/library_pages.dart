@@ -320,7 +320,7 @@ class DetailHeader extends StatelessWidget {
 
   /// The wide header's title style; a playlist's editable title uses it too.
   static TextStyle titleStyle(BuildContext context) => TextStyle(
-    fontSize: 46,
+    fontSize: FontSizes.hero,
     height: 1.05,
     letterSpacing: -1.6,
     fontWeight: FontWeight.w900,
@@ -362,7 +362,7 @@ class DetailHeader extends StatelessWidget {
       // The phone's top bar takes the name over once it has reached it: one of a line shrinks into the bar's title,
       // a longer one (or a playlist's, which renames it) fades over to it.
       final titleStyle = TextStyle(
-        fontSize: 24,
+        fontSize: FontSizes.display,
         letterSpacing: -0.6,
         fontWeight: FontWeight.w800,
         color: colors.textMain,
@@ -391,7 +391,7 @@ class DetailHeader extends StatelessWidget {
                   PhoneArtworkStretch(
                     child: _flight(Container(width: 230, height: 230, decoration: frame, child: framed)),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: Gaps.section),
                   // The cover flying up into the artwork goes past them: they come on as it lands.
                   CoverFlightAfter(
                     tag: artworkFlight,
@@ -419,7 +419,7 @@ class DetailHeader extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: Gaps.small),
           ],
         ),
       );
@@ -430,11 +430,11 @@ class DetailHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: tags),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gaps.medium),
         _pageTitle(context, titleStyle(context), maxLines: 2),
-        if (detailRow != null) ...[const SizedBox(height: 12), detailRow],
+        if (detailRow != null) ...[const SizedBox(height: Gaps.medium), detailRow],
         if (actions.isNotEmpty) ...[
-          const SizedBox(height: 22),
+          const SizedBox(height: Gaps.section),
           PinnedTitleBar.anchor(context, Wrap(spacing: 12, runSpacing: 8, children: actions)),
         ],
       ],
@@ -449,7 +449,7 @@ class DetailHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               _flight(Container(width: 210, height: 210, decoration: frame, child: framed)),
-              const SizedBox(width: 30),
+              const SizedBox(width: Gaps.section),
               // The cover flying in from a tile may go past them: they come on as it lands, as on a phone.
               Expanded(
                 child: CoverFlightAfter(tag: artworkFlight, child: text),
@@ -566,7 +566,7 @@ class DetailText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: context.colors.textMuted),
+    style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w500, color: context.colors.textMuted),
   );
 }
 
@@ -641,7 +641,7 @@ class _SortButtonsState extends State<SortButtons> {
       final genre = this.genre;
       final genres = genre?.genres ?? const <String>[];
       final chosenGenre = genre?.selected;
-      final style = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.accent);
+      final style = TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, color: colors.accent);
       return SizedBox(
         width: double.infinity,
         height: PhoneChrome.controlHeight,
@@ -694,9 +694,9 @@ class _SortButtonsState extends State<SortButtons> {
       children: [
         Text(
           context.tr('SortBy'),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textMuted),
+          style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600, color: colors.textMuted),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: Gaps.small),
         Flexible(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -729,7 +729,7 @@ class _SortButtonsState extends State<SortButtons> {
                             child: SortLabel(
                               label,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: FontSizes.small,
                                 fontWeight: FontWeight.w700,
                                 color: selected ? colors.onAccent : colors.textMuted,
                               ),
@@ -805,7 +805,7 @@ class _GenreFilter extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontSizes.small,
                 fontWeight: FontWeight.w700,
                 color: active ? colors.accent : colors.textMain,
               ),
@@ -929,14 +929,14 @@ class AlbumDetail extends StatelessWidget {
                 placeholderIcon: Icons.album,
               ),
               artworkFlight: 'album:${album.id}',
-              artworkBadge: QualityTag(tier: album.quality.tier, spec: album.quality.spec, fontSize: 11),
+              artworkBadge: QualityTag(tier: album.quality.tier, spec: album.quality.spec, fontSize: FontSizes.caption),
               tags: [TagBadge(context.tr('ColAlbum'), color: colors.accent)],
               title: album.title,
               details: [
                 ArtistLinks(
                   album.artistNames,
                   onOpen: vm.openArtistByName,
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: colors.accent),
+                  style: TextStyle(fontSize: FontSizes.name, fontWeight: FontWeight.w800, color: colors.accent),
                 ),
               ],
               secondaryDetails: [
@@ -1015,7 +1015,10 @@ class _AlbumFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final line in lines)
-          Text(line, style: TextStyle(fontSize: 12.5, height: 1.5, color: context.colors.textMuted)),
+          Text(
+            line,
+            style: TextStyle(fontSize: FontSizes.small, height: 1.5, color: context.colors.textMuted),
+          ),
       ],
     );
     return SliverPadding(
@@ -1062,7 +1065,7 @@ Future<void> showLabelAlbums(BuildContext context, String label) async {
             child: Row(
               children: [
                 CoverImage(path: album.coverArtPath, size: 48, placeholderIcon: Icons.album),
-                const SizedBox(width: 12),
+                const SizedBox(width: Gaps.medium),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1071,13 +1074,17 @@ Future<void> showLabelAlbums(BuildContext context, String label) async {
                         album.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: context.colors.textMain),
+                        style: TextStyle(
+                          fontSize: FontSizes.name,
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.textMain,
+                        ),
                       ),
                       Text(
                         [album.artist, if (album.releaseYear case final year?) '$year'].join(' • '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: context.colors.textMuted),
+                        style: TextStyle(fontSize: FontSizes.small, color: context.colors.textMuted),
                       ),
                     ],
                   ),
@@ -1097,12 +1104,15 @@ Future<void> showLabelAlbums(BuildContext context, String label) async {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 2),
           child: Text(
             label,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
+            style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-          child: Text(count, style: TextStyle(fontSize: 13, color: sheet.colors.textMuted)),
+          child: Text(
+            count,
+            style: TextStyle(fontSize: FontSizes.body, color: sheet.colors.textMuted),
+          ),
         ),
         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: list(sheet, () => Navigator.pop(sheet))),
       ],

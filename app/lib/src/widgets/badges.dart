@@ -11,7 +11,14 @@ import '../theme/palette.dart';
 /// The quality tag: a small plate of the tier's metal, reading for example `FLAC 24bit/96kHz` (gold), `FLAC
 /// 16bit/44.1kHz` (silver) or `MP3 320kbps` (bronze); the metal alone names the tier. Hovering explains the tier.
 class QualityTag extends StatelessWidget {
-  const QualityTag({super.key, required this.tier, this.spec, this.fontSize = 10, this.padding, this.details});
+  const QualityTag({
+    super.key,
+    required this.tier,
+    this.spec,
+    this.fontSize = FontSizes.tag,
+    this.padding,
+    this.details,
+  });
 
   final QualityTier tier;
 
@@ -54,7 +61,7 @@ class QualityTag extends StatelessWidget {
 /// colours where the quality's tag doesn't say it already (a lossy file's does: "MP3 320kbps"). Where room is short the
 /// quality's tag ends in an ellipsis.
 class PlayerTags extends StatelessWidget {
-  const PlayerTags({super.key, required this.track, this.fontSize = 10});
+  const PlayerTags({super.key, required this.track, this.fontSize = FontSizes.tag});
 
   final Track track;
   final double fontSize;
@@ -99,7 +106,13 @@ class TagBadge extends StatelessWidget {
     child: Text(
       text,
       maxLines: 1,
-      style: TextStyle(fontSize: 10, letterSpacing: 0.8, height: 1.4, fontWeight: FontWeight.w800, color: color),
+      style: TextStyle(
+        fontSize: FontSizes.tag,
+        letterSpacing: 0.8,
+        height: 1.4,
+        fontWeight: FontWeight.w800,
+        color: color,
+      ),
     ),
   );
 }
@@ -107,7 +120,7 @@ class TagBadge extends StatelessWidget {
 /// A compact badge for what the players say about a track besides its quality (its BPM): smoked glass, as tall as the
 /// quality tag beside it, readable on any cover's wash.
 class PlayerMetaBadge extends StatelessWidget {
-  const PlayerMetaBadge({super.key, required this.text, this.fontSize = 10});
+  const PlayerMetaBadge({super.key, required this.text, this.fontSize = FontSizes.tag});
 
   final String text;
   final double fontSize;

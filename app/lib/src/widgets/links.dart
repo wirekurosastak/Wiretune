@@ -24,7 +24,7 @@ class LinkText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = style ?? TextStyle(fontSize: 13, color: context.colors.textMuted);
+    final base = style ?? TextStyle(fontSize: FontSizes.body, color: context.colors.textMuted);
     Text label(TextStyle style) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     if (onTap == null) return label(base);
     return Pressable(
@@ -116,7 +116,7 @@ class _ArtistLinksState extends State<ArtistLinks> {
         hoverColor: widget.hoverColor,
       );
     }
-    final base = widget.style ?? TextStyle(fontSize: 13, color: context.colors.textMuted);
+    final base = widget.style ?? TextStyle(fontSize: FontSizes.body, color: context.colors.textMuted);
     final lit = widget.hoverColor != null
         ? base.copyWith(color: widget.hoverColor)
         : base.copyWith(decoration: TextDecoration.underline, decorationColor: base.color);

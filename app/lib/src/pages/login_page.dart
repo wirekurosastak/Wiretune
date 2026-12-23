@@ -117,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _brand(context),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: Gaps.section),
                               if (server.isLoggedIn) ..._signedIn(context) else ..._signedOut(context),
                             ],
                           ),
@@ -152,7 +152,7 @@ class _LoginPageState extends State<LoginPage> {
                 width: 52,
                 height: 38,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gaps.medium),
               ShaderMask(
                 blendMode: BlendMode.srcIn,
                 shaderCallback: (rect) => LinearGradient(
@@ -161,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
                 ).createShader(rect),
                 child: const Text(
                   'WIRETUNE',
-                  style: TextStyle(fontSize: 30, letterSpacing: 5, fontWeight: FontWeight.w900),
+                  style: TextStyle(fontSize: FontSizes.phonePage, letterSpacing: 5, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
@@ -194,18 +194,22 @@ class _LoginPageState extends State<LoginPage> {
             Row(
               children: [
                 Icon(Icons.how_to_reg_rounded, size: 40, color: colors.accent),
-                const SizedBox(width: 12),
+                const SizedBox(width: Gaps.medium),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         server.currentUserName,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.textMain),
+                        style: TextStyle(
+                          fontSize: FontSizes.title,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textMain,
+                        ),
                       ),
                       Text(
                         server.currentUserRole,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.accent),
+                        style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600, color: colors.accent),
                       ),
                     ],
                   ),
@@ -213,13 +217,16 @@ class _LoginPageState extends State<LoginPage> {
               ],
             ),
             if (server.statusMessage.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(server.statusMessage, style: TextStyle(fontSize: 12, color: colors.textMuted)),
+              const SizedBox(height: Gaps.small),
+              Text(
+                server.statusMessage,
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+              ),
             ],
           ],
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: Gaps.large),
       Row(
         children: [
           Expanded(
@@ -230,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
               label: Text(context.tr('SignOut'), style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Gaps.medium),
           Expanded(
             child: PressShrink(
               child: FilledButton.icon(
@@ -262,7 +269,7 @@ class _LoginPageState extends State<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 18, color: colors.palette.warning),
-          const SizedBox(width: 8),
+          const SizedBox(width: Gaps.small),
           Expanded(child: body),
         ],
       ),
@@ -284,7 +291,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Gaps.small),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 46),
@@ -292,26 +299,35 @@ class _LoginPageState extends State<LoginPage> {
             ),
             onPressed: server.isConnecting ? null : _connect,
             icon: Icon(Icons.dns_outlined, size: 16, color: colors.accent),
-            label: Text(context.tr('Connect'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            label: Text(
+              context.tr('Connect'),
+              style: const TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
-      if (server.isBusy) ...[const SizedBox(height: 8), const LinearProgressIndicator(minHeight: 3)],
+      if (server.isBusy) ...[const SizedBox(height: Gaps.small), const LinearProgressIndicator(minHeight: 3)],
       if (server.statusMessage.isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text(server.statusMessage, style: TextStyle(fontSize: 11, color: colors.textMuted)),
+        Text(
+          server.statusMessage,
+          style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
+        ),
       ],
     ];
     return [
       ...field,
       if (server.isServerOffline) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Gaps.medium),
         notice(
           Icons.cloud_off_rounded,
-          Text(context.tr('ServerUnreachableHint'), style: TextStyle(fontSize: 12, color: colors.textMain)),
+          Text(
+            context.tr('ServerUnreachableHint'),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMain),
+          ),
         ),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: Gaps.large),
       if (setup) ...[
         notice(
           Icons.shield_outlined,
@@ -320,16 +336,19 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               Text(
                 context.tr('FirstRun'),
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textMain),
+                style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, color: colors.textMain),
               ),
-              const SizedBox(height: 4),
-              Text(context.tr('FirstRunHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
+              const SizedBox(height: Gaps.tiny),
+              Text(
+                context.tr('FirstRunHint'),
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gaps.medium),
         _field(_setupCode, context.tr('SetupCodePlaceholder'), capitalize: true, focusNode: _setupCodeFocus),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gaps.medium),
       ],
       _field(
         _username,
@@ -337,7 +356,7 @@ class _LoginPageState extends State<LoginPage> {
         autofill: AutofillHints.username,
         focusNode: _usernameFocus,
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: Gaps.medium),
       _field(
         _password,
         setup ? server.passwordHint : context.tr('PasswordPlaceholder'),
@@ -346,17 +365,20 @@ class _LoginPageState extends State<LoginPage> {
         onSubmitted: _submit,
       ),
       if (!setup) ...[
-        const SizedBox(height: 4),
+        const SizedBox(height: Gaps.tiny),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
-          title: Text(context.tr('StaySignedIn'), style: TextStyle(fontSize: 12, color: colors.textMain)),
+          title: Text(
+            context.tr('StaySignedIn'),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMain),
+          ),
           value: server.stayLoggedIn,
           onChanged: (v) => setState(() => server.stayLoggedIn = v ?? true),
         ),
       ],
-      const SizedBox(height: 8),
+      const SizedBox(height: Gaps.small),
       PressShrink(
         child: FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
@@ -366,7 +388,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       if (server.hasAuthError) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Gaps.medium),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -378,11 +400,11 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.error_outline_rounded, size: 16, color: colors.danger),
-              const SizedBox(width: 8),
+              const SizedBox(width: Gaps.small),
               Expanded(
                 child: Text(
                   server.authErrorMessage,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.danger),
+                  style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600, color: colors.danger),
                 ),
               ),
             ],
@@ -390,7 +412,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ],
       if (server.supportsLocalFolder) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: Gaps.large),
         Row(
           children: [
             Expanded(child: Divider(color: colors.glassBorder)),
@@ -398,13 +420,13 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
                 context.tr('Or'),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors.textMuted),
+                style: TextStyle(fontSize: FontSizes.caption, fontWeight: FontWeight.w700, color: colors.textMuted),
               ),
             ),
             Expanded(child: Divider(color: colors.glassBorder)),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Gaps.large),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () {

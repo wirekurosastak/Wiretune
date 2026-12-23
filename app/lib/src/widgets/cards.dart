@@ -56,9 +56,9 @@ class AlbumCard extends StatelessWidget {
       menu: menu.coverButton(context),
       cover: cover,
       lines: [
-        _line(album.title, 14, FontWeight.w700, colors.textMain),
-        _line(album.artist, 12.5, FontWeight.w500, colors.textMuted),
-        _line(details, 11, FontWeight.w500, colors.textMuted),
+        _line(album.title, FontSizes.name, FontWeight.w700, colors.textMain),
+        _line(album.artist, FontSizes.small, FontWeight.w500, colors.textMuted),
+        _line(details, FontSizes.caption, FontWeight.w500, colors.textMuted),
       ],
       badge: QualityTag(tier: album.quality.tier, spec: album.quality.spec),
       play: TilePlayButton(color: colors.accent, onPressed: onPlay, tracks: album.tracks),
@@ -89,8 +89,8 @@ class ArtistCard extends StatelessWidget {
       circle: true,
       cover: picture,
       lines: [
-        _line(artist.name, 14, FontWeight.w700, colors.textMain, center: true),
-        _line(artistCounts(context, artist), 12.5, FontWeight.w500, colors.textMuted, center: true),
+        _line(artist.name, FontSizes.name, FontWeight.w700, colors.textMain, center: true),
+        _line(artistCounts(context, artist), FontSizes.small, FontWeight.w500, colors.textMuted, center: true),
       ],
       play: TilePlayButton(color: colors.accent, onPressed: onPlay, tracks: artist.tracks),
     );
@@ -312,7 +312,7 @@ class ListMenu {
                 data: IconThemeData(size: 20, color: color ?? colors.textMuted),
                 child: glyph ?? Icon(icon),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: Gaps.medium),
               Flexible(
                 child: Text(text, style: TextStyle(color: color)),
               ),
@@ -688,13 +688,13 @@ class _Preview extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Gaps.large),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final (:text, :style) = wrapByWords(
                           context,
                           title,
-                          TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textMain),
+                          TextStyle(fontSize: FontSizes.heading, fontWeight: FontWeight.w800, color: colors.textMain),
                           constraints.maxWidth,
                         );
                         return Text(
@@ -714,10 +714,10 @@ class _Preview extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13.5, color: colors.textMuted),
+                          style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Gaps.large),
                     Material(
                       color: colors.palette.modal,
                       shape: RoundedRectangleBorder(
@@ -875,7 +875,7 @@ class AlbumsSliver extends StatelessWidget {
         badge: QualityTag(
           tier: album.quality.tier,
           spec: album.quality.compactSpec,
-          fontSize: 9.5,
+          fontSize: FontSizes.tag,
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
         ),
         trailing: menu.button(context),
@@ -1066,7 +1066,7 @@ class _ListRow extends StatelessWidget {
                         ],
                       ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: Gaps.medium),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1077,14 +1077,14 @@ class _ListRow extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w600, color: colors.textMain),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                     ),
                   ],
                 ),
@@ -1155,8 +1155,8 @@ class PlaylistCard extends StatelessWidget {
       menu: menu.coverButton(context),
       cover: PlaylistCover(covers: covers, radius: Radii.medium),
       lines: [
-        _line(playlist.name, 14, FontWeight.w700, colors.textMain),
-        _line(context.trf('TrackCount', [playlist.trackCount]), 12.5, FontWeight.w500, colors.textMuted),
+        _line(playlist.name, FontSizes.name, FontWeight.w700, colors.textMain),
+        _line(context.trf('TrackCount', [playlist.trackCount]), FontSizes.small, FontWeight.w500, colors.textMuted),
       ],
       play: TilePlayButton(
         color: colors.accent,
@@ -1411,9 +1411,11 @@ class TileGridSliver extends StatelessWidget {
 
   /// The caption's lines under a [kind]'s cover, at the user's font size.
   static double _captionHeight(BuildContext context, TileKind kind) {
-    final title = _lineHeight(context, 14, FontWeight.w700);
-    final second = _lineHeight(context, 12.5, FontWeight.w500);
-    return kind == TileKind.album ? title + second + _lineHeight(context, 11, FontWeight.w500) + 4 : title + second + 2;
+    final title = _lineHeight(context, FontSizes.name, FontWeight.w700);
+    final second = _lineHeight(context, FontSizes.small, FontWeight.w500);
+    return kind == TileKind.album
+        ? title + second + _lineHeight(context, FontSizes.caption, FontWeight.w500) + 4
+        : title + second + 2;
   }
 
   static ({int columns, double tileWidth, double extent}) _layout(double available, double minTileWidth, double lines) {
@@ -1497,7 +1499,7 @@ class TileShelf extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: edge),
           itemCount: count,
-          separatorBuilder: (_, _) => const SizedBox(width: 4),
+          separatorBuilder: (_, _) => const SizedBox(width: Gaps.tiny),
           itemBuilder: (context, index) => SizedBox(width: phoneTileWidth, child: tile(context, index)),
         ),
       );

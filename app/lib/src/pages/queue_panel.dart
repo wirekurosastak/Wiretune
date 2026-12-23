@@ -285,7 +285,7 @@ class _QueueRowState extends State<_QueueRow> {
                                     child: Text(
                                       widget.isNext ? context.tr('QueueNextTag') : '${widget.number}',
                                       style: TextStyle(
-                                        fontSize: phone ? 10 : 9,
+                                        fontSize: FontSizes.tag,
                                         fontWeight: FontWeight.w800,
                                         color: Colors.white,
                                       ),
@@ -297,7 +297,7 @@ class _QueueRowState extends State<_QueueRow> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: Gaps.medium),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +307,7 @@ class _QueueRowState extends State<_QueueRow> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: phone ? 15 : 13.5,
+                              fontSize: phone ? FontSizes.large : FontSizes.name,
                               fontWeight: phone ? FontWeight.w600 : FontWeight.w700,
                               color: current ? colors.hover : colors.textMain,
                             ),
@@ -317,23 +317,26 @@ class _QueueRowState extends State<_QueueRow> {
                             track.artist,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: phone ? 13 : 11.5, color: colors.textMuted),
+                            style: TextStyle(
+                              fontSize: phone ? FontSizes.body : FontSizes.small,
+                              color: colors.textMuted,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     // A narrow row (a phone's, a narrow window's) leaves the tag out: the title keeps the room.
                     if (tags) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Gaps.medium),
                       QualityTag(tier: track.format.tier, spec: track.format.tagSpec),
                     ],
                     // A phone's row leaves the length out: the title keeps the room.
                     if (!phone) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Gaps.medium),
                       Text(
                         track.formattedDuration,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontSizes.small,
                           fontWeight: FontWeight.w500,
                           color: colors.textMuted,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -347,13 +350,13 @@ class _QueueRowState extends State<_QueueRow> {
                         'MoveUp',
                         widget.index > 0 ? () => player.moveQueueTrackUp(item) : null,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: Gaps.tiny),
                       small(
                         Icons.keyboard_arrow_down_rounded,
                         'MoveDown',
                         widget.index < widget.itemCount - 1 ? () => player.moveQueueTrackDown(item) : null,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Gaps.small),
                     ],
                     // A phone's row goes with a swipe to the left.
                     if (!phone) small(Icons.close_rounded, 'TipRemoveFromQueue', remove, color: colors.danger),
@@ -551,13 +554,17 @@ class _LyricsViewState extends State<LyricsView> {
                         track.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: colors.textMain),
+                        style: TextStyle(
+                          fontSize: FontSizes.title,
+                          fontWeight: FontWeight.w900,
+                          color: colors.textMain,
+                        ),
                       ),
                       Text(
                         track.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: colors.textMuted),
+                        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                       ),
                     ],
                     if (lyrics.hasLyrics && lyrics.sourceText.isNotEmpty)
@@ -567,7 +574,7 @@ class _LyricsViewState extends State<LyricsView> {
                           lyrics.sourceText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: colors.textMuted),
+                          style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
                         ),
                       ),
                   ],
@@ -585,11 +592,11 @@ class _LyricsViewState extends State<LyricsView> {
                   width: 120,
                   child: LinearProgressIndicator(minHeight: 3, borderRadius: BorderRadius.circular(2)),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: Gaps.medium),
                 Text(
                   context.tr('LyricsSearching'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: colors.textMuted),
+                  style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                 ),
               ],
             ),
@@ -643,7 +650,7 @@ class _LyricsViewState extends State<LyricsView> {
             child: SelectableText(
               lyrics.plainText ?? '',
               textAlign: widget.centered ? TextAlign.center : TextAlign.start,
-              style: TextStyle(fontSize: 15, height: 26 / 15, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.large, height: 26 / 15, color: colors.textMain),
             ),
           );
         }
@@ -716,7 +723,7 @@ class _LyricLineState extends State<_LyricLine> {
                   widget.text,
                   textAlign: widget.centered ? TextAlign.center : TextAlign.start,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: FontSizes.heading,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
                     height: 27 / 20,
@@ -764,24 +771,24 @@ class QueueLyricsPanel extends StatelessWidget {
                         Text(
                           context.tr('Queue'),
                           style: TextStyle(
-                            fontSize: 34,
+                            fontSize: FontSizes.page,
                             height: 1.1,
                             letterSpacing: -1,
                             fontWeight: FontWeight.w800,
                             color: colors.textMain,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: Gaps.tiny),
                         Row(
                           children: [
                             Text(
                               context.trf('TrackCount', [count]),
-                              style: TextStyle(fontSize: 13, color: colors.textMuted),
+                              style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                             ),
                             if (player.currentTrack != null) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: Gaps.small),
                               Text('•', style: TextStyle(color: colors.textMuted)),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: Gaps.small),
                               TagBadge(context.tr('NowPlaying').toUpperCase(), color: colors.accent),
                             ],
                           ],
@@ -806,7 +813,7 @@ class QueueLyricsPanel extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Gaps.large),
               Expanded(
                 child: GlassCard(
                   padding: EdgeInsets.zero,

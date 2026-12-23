@@ -45,18 +45,22 @@ class ListeningSummaryCard extends StatelessWidget {
             child: Row(
               children: [
                 Icon(Icons.insights_rounded, color: colors.accent, size: 28),
-                const SizedBox(width: 14),
+                const SizedBox(width: Gaps.medium),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         context.tr('ListeningSummary'),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                        style: TextStyle(
+                          fontSize: FontSizes.large,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textMain,
+                        ),
                       ),
                       Text(
                         context.tr('ListeningSummaryHint'),
-                        style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+                        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                       ),
                     ],
                   ),
@@ -184,7 +188,7 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               context.tr('ListeningSummary'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: colors.textMain),
             ),
           ),
         // The period, as Settings' choices are: the chosen one filled. A phone's span the sheet in equal parts, so the
@@ -198,7 +202,7 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
                 (_Period.year, 'SummaryThisYear'),
                 (_Period.allTime, 'SummaryAllTime'),
               ].indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) const SizedBox(width: Gaps.small),
                 if (PhoneChrome.isPhone(context))
                   Expanded(child: _periodButton(context, period, key))
                 else
@@ -206,14 +210,14 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
               ],
             ],
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Gaps.large),
         FutureBuilder(
           future: _summary,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return Text(
                 context.trf('SummaryLoadError', ['${snapshot.error}']),
-                style: TextStyle(fontSize: 13, color: colors.danger),
+                style: TextStyle(fontSize: FontSizes.body, color: colors.danger),
               );
             }
             final data = snapshot.data;
@@ -234,7 +238,10 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
     final vm = context.vm;
     final colors = context.colors;
     if (summary.isEmpty) {
-      return Text(context.tr('SummaryNone'), style: TextStyle(fontSize: 13, color: colors.textMuted));
+      return Text(
+        context.tr('SummaryNone'),
+        style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
+      );
     }
     final phone = PhoneChrome.isPhone(context);
     Widget section(String label) => SectionLabel(label, padding: const EdgeInsets.fromLTRB(0, 22, 0, 6));
@@ -259,16 +266,19 @@ class _ListeningSummaryViewState extends State<ListeningSummaryView> {
         Row(
           children: [
             Expanded(child: _Figure(summary.listened.inMinutes, 'SummaryMinutesLabel')),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gaps.small),
             Expanded(child: _Figure(summary.plays, 'SummaryPlaysLabel')),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gaps.small),
             Expanded(child: _Figure(summary.artistCount, 'SummaryArtistsLabel')),
           ],
         ),
         if (since != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(context.trf('SummarySince', [since]), style: TextStyle(fontSize: 12, color: colors.textMuted)),
+            child: Text(
+              context.trf('SummarySince', [since]),
+              style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+            ),
           ),
         section(context.tr('SummaryTopArtists')),
         for (final (i, (:name, :plays)) in summary.artists.indexed)
@@ -349,14 +359,14 @@ class _Figure extends StatelessWidget {
             child: Text(
               Localizer.formatCount(value),
               maxLines: 1,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.display, fontWeight: FontWeight.w800, color: colors.textMain),
             ),
           ),
           Text(
             context.trf(label, [value]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: colors.textMuted),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
           ),
         ],
       ),
@@ -402,7 +412,7 @@ class _RankedRow extends StatelessWidget {
               child: Text(
                 '$rank',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontSizes.name,
                   fontWeight: FontWeight.w800,
                   color: rank == 1 ? colors.accent : colors.textMuted,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -410,7 +420,7 @@ class _RankedRow extends StatelessWidget {
               ),
             ),
             picture,
-            const SizedBox(width: 12),
+            const SizedBox(width: Gaps.medium),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,14 +429,14 @@ class _RankedRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.textMain),
+                    style: TextStyle(fontSize: FontSizes.name, fontWeight: FontWeight.w600, color: colors.textMain),
                   ),
                   if (subtitle case final subtitle?)
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                     ),
                   if (share case final share?)
                     Padding(
@@ -446,8 +456,11 @@ class _RankedRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Text(context.trf('SummaryPlays', [plays]), style: TextStyle(fontSize: 12.5, color: colors.textMuted)),
+            const SizedBox(width: Gaps.medium),
+            Text(
+              context.trf('SummaryPlays', [plays]),
+              style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+            ),
           ],
         ),
       ),
@@ -483,13 +496,13 @@ class _AlbumShelf extends StatelessWidget {
             album.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: colors.textMain),
+            style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600, color: colors.textMain),
           ),
           Text(
             context.trf('SummaryPlays', [plays]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11.5, color: colors.textMuted),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
           ),
         ],
       ),

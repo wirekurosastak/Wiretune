@@ -21,12 +21,15 @@ Future<void> showCredits(BuildContext context, Track track) async {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
           child: Text(
             sheet.tr('Credits'),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
+            style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-          child: Text(title, style: TextStyle(fontSize: 13, color: sheet.colors.textMuted)),
+          child: Text(
+            title,
+            style: TextStyle(fontSize: FontSizes.body, color: sheet.colors.textMuted),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -46,8 +49,11 @@ Future<void> showCredits(BuildContext context, Track track) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: TextStyle(fontSize: 13, color: dialog.colors.textMuted)),
-            const SizedBox(height: 12),
+            Text(
+              title,
+              style: TextStyle(fontSize: FontSizes.body, color: dialog.colors.textMuted),
+            ),
+            const SizedBox(height: Gaps.medium),
             CreditsList(track: track),
           ],
         ),
@@ -102,7 +108,10 @@ class _CreditsListState extends State<CreditsList> {
           );
         }
         if (credits.isEmpty) {
-          return Text(context.tr('CreditsNone'), style: TextStyle(fontSize: 13, color: colors.textMuted));
+          return Text(
+            context.tr('CreditsNone'),
+            style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
+          );
         }
         // One line per role (per instrument), its names joined, in the order the credits come.
         final lines = <String, List<String>>{};
@@ -123,9 +132,12 @@ class _CreditsListState extends State<CreditsList> {
                   children: [
                     Text(
                       label,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w600, color: colors.textMuted),
                     ),
-                    Text(names.join(', '), style: TextStyle(fontSize: 14, color: colors.textMain)),
+                    Text(
+                      names.join(', '),
+                      style: TextStyle(fontSize: FontSizes.name, color: colors.textMain),
+                    ),
                   ],
                 ),
               ),

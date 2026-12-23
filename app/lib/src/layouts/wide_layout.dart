@@ -652,7 +652,7 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 if (!compact) ...[
-                  const SizedBox(width: 14),
+                  const SizedBox(width: Gaps.medium),
                   // The wordmark fades into the section's colour towards its end.
                   ShaderMask(
                     blendMode: BlendMode.srcIn,
@@ -662,7 +662,12 @@ class _Header extends StatelessWidget {
                     ).createShader(rect),
                     child: const Text(
                       'WIRETUNE',
-                      style: TextStyle(fontSize: 17, letterSpacing: 3.2, fontWeight: FontWeight.w900, height: 1.1),
+                      style: TextStyle(
+                        fontSize: FontSizes.title,
+                        letterSpacing: 3.2,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                      ),
                     ),
                   ),
                 ],
@@ -679,7 +684,7 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const FriendsButton(iconSize: 21, dimension: 40),
-                const SizedBox(width: 8),
+                const SizedBox(width: Gaps.small),
                 _HeaderModes(compact: compact),
                 if (frameless) const _WindowButtons(),
               ],
@@ -829,7 +834,7 @@ class _SearchFieldState extends State<_SearchField> {
           },
           textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
-          style: TextStyle(fontSize: 14, color: colors.textMain),
+          style: TextStyle(fontSize: FontSizes.name, color: colors.textMain),
           decoration: InputDecoration(
             // Not dense, unlike the theme's fields: a dense outline is only as tall as the text and its padding, drawn at
             // the top of the 40 px box, which put the field a little higher than the rest of the header.
@@ -906,7 +911,7 @@ class _HeaderModes extends StatelessWidget {
                     label,
                     style: TextStyle(
                       color: fg,
-                      fontSize: 10,
+                      fontSize: FontSizes.tag,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.5,
                       height: 1.3,
@@ -930,7 +935,7 @@ class _HeaderModes extends StatelessWidget {
               onTap: player.toggleBitPerfect,
               tip: 'TipBitPerfect',
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gaps.small),
             modeBadge(
               label: 'EXCLUSIVE',
               on: player.isExclusiveMode,
@@ -938,7 +943,7 @@ class _HeaderModes extends StatelessWidget {
               onTap: player.toggleExclusiveMode,
               tip: 'TipExclusive',
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Gaps.medium),
           ],
         );
       },
@@ -987,13 +992,13 @@ class _WindowButtonsState extends State<_WindowButtons> with WindowListener {
         tooltip: context.tr('TipMinimize'),
         onPressed: windowManager.minimize,
       ),
-      const SizedBox(width: 4),
+      const SizedBox(width: Gaps.tiny),
       _WindowButton(
         icon: _maximized ? Icons.filter_none_rounded : Icons.crop_square_rounded,
         tooltip: context.tr(_maximized ? 'TipRestore' : 'TipMaximize'),
         onPressed: () => _maximized ? windowManager.unmaximize() : windowManager.maximize(),
       ),
-      const SizedBox(width: 4),
+      const SizedBox(width: Gaps.tiny),
       _WindowButton(
         icon: Icons.close_rounded,
         tooltip: context.tr('Close'),
@@ -1131,16 +1136,16 @@ class _OfflineBanner extends StatelessWidget {
             color: colors.danger,
             size: 20,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Gaps.medium),
           Expanded(
             child: Text(
               vm.serverBannerMessage,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w600, color: colors.textMain),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: Gaps.large),
           PressShrink(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
@@ -1151,11 +1156,11 @@ class _OfflineBanner extends StatelessWidget {
               icon: Icon(vm.serverBannerNeedsSignIn ? Icons.login_rounded : Icons.refresh_rounded, size: 16),
               label: Text(
                 context.tr(vm.serverBannerNeedsSignIn ? 'SignIn' : 'Reconnect'),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontSizes.small),
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: Gaps.small),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 32),
@@ -1163,9 +1168,12 @@ class _OfflineBanner extends StatelessWidget {
             ),
             onPressed: () => vm.navigateTo(AppSection.settings),
             icon: const Icon(Icons.settings_outlined, size: 16),
-            label: Text(context.tr('NavSettings'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
+            label: Text(
+              context.tr('NavSettings'),
+              style: const TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w400),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Gaps.small),
           IconButton(
             tooltip: context.tr('TipDismissNotice'),
             onPressed: vm.dismissServerBanner,
@@ -1245,12 +1253,12 @@ class _Sidebar extends StatelessWidget {
                     ),
                     item(AppSection.albums, context.tr('NavAlbums'), library.albums.length),
                     item(AppSection.tracks, context.tr('NavTracks'), library.tracks.length),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: Gaps.section),
                     if (!compact) _GroupTitle(context.tr('SectionCollection')),
                     item(AppSection.favorites, context.tr('NavFavorites'), vm.favorites.tracks.length),
                     item(AppSection.playlists, context.tr('NavPlaylists'), vm.playlists.allPlaylists.length),
                     // Settings alone needs no heading: the gap sets it apart.
-                    const SizedBox(height: 22),
+                    const SizedBox(height: Gaps.section),
                     item(AppSection.settings, context.tr('NavSettings'), null),
                   ],
                 ),
@@ -1298,7 +1306,7 @@ class _GroupTitle extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 10.5,
+        fontSize: FontSizes.caption,
         letterSpacing: 1.6,
         fontWeight: FontWeight.w800,
         color: context.colors.textMuted,
@@ -1367,14 +1375,14 @@ class _SidebarItemState extends State<_SidebarItem> {
       children: [
         tile,
         if (!widget.compact) ...[
-          const SizedBox(width: 12),
+          const SizedBox(width: Gaps.medium),
           Expanded(
             child: Text(
               widget.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: FontSizes.name,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 color: selected ? colors.textMain : colors.textMain.withValues(alpha: 0.85),
               ),
@@ -1384,13 +1392,13 @@ class _SidebarItemState extends State<_SidebarItem> {
             Text(
               '${widget.count}',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontSizes.caption,
                 fontWeight: FontWeight.w700,
                 color: selected ? color : colors.textMuted,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-          const SizedBox(width: 4),
+          const SizedBox(width: Gaps.tiny),
         ],
       ],
     );
@@ -1474,7 +1482,7 @@ class _PlayerBar extends StatelessWidget {
             child: ArtistLinks(
               track.artistNames,
               hoverColor: colors.accent,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: colors.textMuted),
+              style: TextStyle(fontSize: FontSizes.small, fontWeight: FontWeight.w500, color: colors.textMuted),
               onOpen: vm.openArtistByName,
             ),
           );
@@ -1487,7 +1495,7 @@ class _PlayerBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const _QueueCover(),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: Gaps.medium),
                     Flexible(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1500,7 +1508,7 @@ class _PlayerBar extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: FontSizes.name,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.1,
                                 color: colors.textMain,
@@ -1515,7 +1523,7 @@ class _PlayerBar extends StatelessWidget {
                                 player.errorMessage!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: colors.danger),
+                                style: TextStyle(fontSize: FontSizes.small, color: colors.danger),
                               ),
                             )
                           else if (track == null)
@@ -1523,7 +1531,7 @@ class _PlayerBar extends StatelessWidget {
                               player.nowPlayingArtist,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: colors.textMuted),
+                              style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                             )
                           else if (track.album.trim().isEmpty)
                             artist(track)
@@ -1534,7 +1542,10 @@ class _PlayerBar extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 child: Text(
                                   '•',
-                                  style: TextStyle(fontSize: 11, color: colors.textMuted.withValues(alpha: 0.6)),
+                                  style: TextStyle(
+                                    fontSize: FontSizes.caption,
+                                    color: colors.textMuted.withValues(alpha: 0.6),
+                                  ),
                                 ),
                               ),
                               second: Tooltip(
@@ -1542,18 +1553,25 @@ class _PlayerBar extends StatelessWidget {
                                 child: LinkText(
                                   track.album,
                                   hoverColor: colors.accent,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: colors.textMuted),
+                                  style: TextStyle(
+                                    fontSize: FontSizes.small,
+                                    fontWeight: FontWeight.w500,
+                                    color: colors.textMuted,
+                                  ),
                                   onTap: () => vm.openAlbumOfTrack(track),
                                 ),
                               ),
                             ),
-                          if (player.isRemote) ...[const SizedBox(height: 3), const PlayingOnLabel(fontSize: 11)],
+                          if (player.isRemote) ...[
+                            const SizedBox(height: 3),
+                            const PlayingOnLabel(fontSize: FontSizes.caption),
+                          ],
                         ],
                       ),
                     ),
                     // The heart and the track's menu with the rest, as on its row and in the phone's player.
                     if (track != null) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Gaps.small),
                       const FavoriteCurrentButton(size: 19, visualDensity: VisualDensity.compact),
                       TrackMenu(track: track, kind: TrackTableKind.tracks, width: 40, iconSize: 19),
                     ],
@@ -1615,7 +1633,7 @@ class _PlayerBar extends StatelessWidget {
                                         highlight: colors.hover,
                                         width: width,
                                       ),
-                                      const SizedBox(width: 14),
+                                      const SizedBox(width: Gaps.medium),
                                     ],
                                   );
                                 },
@@ -1639,7 +1657,7 @@ class _PlayerBar extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: Gaps.small),
                           ],
                           if (volumeButton) const VolumeButton(iconSize: 19, dimension: 40),
                           const SleepTimerButton(iconSize: 19, dimension: 40),
@@ -1847,13 +1865,13 @@ class _Footer extends StatelessWidget {
             children: [
               if (vm.player.hasError) ...[
                 Icon(Icons.error_outline_rounded, size: 14, color: colors.danger),
-                const SizedBox(width: 10),
+                const SizedBox(width: Gaps.small),
                 Expanded(
                   child: Text(
                     vm.player.errorMessage!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colors.danger),
+                    style: TextStyle(fontSize: FontSizes.caption, fontWeight: FontWeight.w600, color: colors.danger),
                   ),
                 ),
                 Tooltip(
@@ -1870,19 +1888,22 @@ class _Footer extends StatelessWidget {
                 ),
               ] else ...[
                 _PulsingDot(color: colors.palette.success, size: 6, pulsing: vm.player.isPlaying),
-                const SizedBox(width: 10),
+                const SizedBox(width: Gaps.small),
                 Expanded(
                   child: Text(
                     vm.statusText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colors.textMuted),
+                    style: TextStyle(fontSize: FontSizes.caption, fontWeight: FontWeight.w600, color: colors.textMuted),
                   ),
                 ),
               ],
               if (!compact) ...[
-                const SizedBox(width: 16),
-                Text(vm.rightFooterStatusText, style: TextStyle(fontSize: 11, color: colors.textMuted)),
+                const SizedBox(width: Gaps.large),
+                Text(
+                  vm.rightFooterStatusText,
+                  style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
+                ),
               ],
             ],
           ),

@@ -393,30 +393,35 @@ class _BestMatchCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             picture,
-            const SizedBox(height: 14),
+            const SizedBox(height: Gaps.medium),
             TagBadge(match.typeLabel, color: colors.accent),
-            const SizedBox(height: 4),
+            const SizedBox(height: Gaps.tiny),
             Text(
               match.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 24, letterSpacing: -0.6, fontWeight: FontWeight.w800, color: colors.textMain),
+              style: TextStyle(
+                fontSize: FontSizes.display,
+                letterSpacing: -0.6,
+                fontWeight: FontWeight.w800,
+                color: colors.textMain,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Gaps.tiny),
             Text(
               match.subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textMuted),
+              style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w600, color: colors.textMuted),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Gaps.tiny),
             Text(
               match.meta,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: colors.textMuted),
+              style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: Gaps.large),
             Row(
               children: [
                 TilePlayButton(color: colors.accent, onPressed: match.play, tracks: match.tracks, size: 48),

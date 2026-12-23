@@ -24,7 +24,7 @@ Future<void> showTrackInfo(BuildContext context) async {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
           child: Text(
             sheet.tr('SignalPath'),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
+            style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
           ),
         ),
         const Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 16), child: TrackInfo()),
@@ -63,7 +63,7 @@ class TrackInfo extends StatelessWidget {
           if (track.fileSizeBytes > 0) _size(track.fileSizeBytes),
         ].join('  ·  ');
         final lines = vm.player.isRemote ? const <String>[] : vm.audioSettings.signalPath.split('\n');
-        TextStyle line(Color color) => TextStyle(fontSize: 13, height: 1.5, color: color);
+        TextStyle line(Color color) => TextStyle(fontSize: FontSizes.body, height: 1.5, color: color);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -72,12 +72,12 @@ class TrackInfo extends StatelessWidget {
               '${track.title} • ${track.artist}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.name, fontWeight: FontWeight.w700, color: colors.textMain),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Gaps.tiny),
             Text(file, style: line(colors.textMuted)),
             if (lines.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               for (final text in lines)
                 if (text.isNotEmpty) Text(text, style: line(colors.textMain)),
             ],

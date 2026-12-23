@@ -187,9 +187,13 @@ class _ColumnWidths {
       return width;
     }
 
-    const header = TextStyle(fontSize: 10, letterSpacing: 0.9, fontWeight: FontWeight.w700);
-    const figure = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]);
-    const tag = TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.2);
+    const header = TextStyle(fontSize: FontSizes.tag, letterSpacing: 0.9, fontWeight: FontWeight.w700);
+    const figure = TextStyle(
+      fontSize: FontSizes.body,
+      fontWeight: FontWeight.w500,
+      fontFeatures: [FontFeature.tabularFigures()],
+    );
+    const tag = TextStyle(fontSize: FontSizes.tag, fontWeight: FontWeight.w900, letterSpacing: 0.2);
     // A header with the active sort's arrow beside it ([_HeaderCell]); a tag with its padding and border ([QualityTag]).
     double head(String text) => width(text, header) + 4 + 12;
     double tagged(String text) => width(text, tag) + 2 * 6 + 2;
@@ -421,7 +425,7 @@ class _ColumnHeaders extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: FontSizes.tag,
                     letterSpacing: 0.9,
                     fontWeight: FontWeight.w700,
                     color: colors.textMuted,
@@ -497,7 +501,7 @@ class _TableRowState extends State<_TableRow> {
           : Text(
               track.displayTrackNumber,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: FontSizes.name,
                 fontWeight: FontWeight.w500,
                 color: colors.textMuted,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -578,7 +582,11 @@ class _TableRowState extends State<_TableRow> {
                         child: ArtistLinks(
                           track.artistNames,
                           hoverColor: colors.accent,
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.textMuted),
+                          style: TextStyle(
+                            fontSize: FontSizes.body,
+                            fontWeight: FontWeight.w500,
+                            color: colors.textMuted,
+                          ),
                           onOpen: vm.openArtistByName,
                         ),
                       ),
@@ -814,7 +822,7 @@ class TrackMenu extends StatelessWidget {
             data: IconThemeData(size: 20, color: color ?? colors.textMuted),
             child: glyph ?? Icon(icon),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Gaps.medium),
           Flexible(
             child: Text(text, style: TextStyle(color: color)),
           ),
@@ -1063,7 +1071,7 @@ class _CellLink extends StatelessWidget {
         onTap: onTap,
         hoverColor: hoverColor,
         style: TextStyle(
-          fontSize: bold ? 14 : 13.5,
+          fontSize: bold ? FontSizes.name : FontSizes.body,
           fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
           color: color ?? context.colors.textMain,
         ),
@@ -1102,7 +1110,7 @@ class _PhoneRow extends StatelessWidget {
               : () => TrackMenu.showSheet(context, track, state.kind, withFavorite: true),
           child: Row(
             children: [
-              const SizedBox(width: 8),
+              const SizedBox(width: Gaps.small),
               if (state._columns.leadIsNumber)
                 SizedBox(
                   width: 52,
@@ -1112,13 +1120,17 @@ class _PhoneRow extends StatelessWidget {
                         ? EqualizerBars(playing: context.vm.player.isPlaying)
                         : Text(
                             track.displayTrackNumber,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.textMuted),
+                            style: TextStyle(
+                              fontSize: FontSizes.large,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textMuted,
+                            ),
                           ),
                   ),
                 )
               else
                 _Cover(track: track, playing: playing, size: 52, radius: Radii.small),
-              const SizedBox(width: 12),
+              const SizedBox(width: Gaps.medium),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1129,7 +1141,7 @@ class _PhoneRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: FontSizes.large,
                         fontWeight: FontWeight.w600,
                         color: playing ? colors.accent : colors.textMain,
                       ),
@@ -1139,14 +1151,14 @@ class _PhoneRow extends StatelessWidget {
                       children: [
                         if (downloadIcon(context.vm.downloads.stateOf(track)) case final icon?) ...[
                           Icon(icon, size: 14, color: colors.accent),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: Gaps.tiny),
                         ],
                         Expanded(
                           child: Text(
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: colors.textMuted),
+                            style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                           ),
                         ),
                       ],
@@ -1155,7 +1167,7 @@ class _PhoneRow extends StatelessWidget {
                 ),
               ),
               ..._trailing(context, state.kind, track, phone: true),
-              const SizedBox(width: 8), // as much room as before the cover
+              const SizedBox(width: Gaps.small), // as much room as before the cover
             ],
           ),
         ),
@@ -1184,7 +1196,7 @@ class _FigureCell extends StatelessWidget {
           softWrap: false,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: FontSizes.body,
             fontWeight: FontWeight.w500,
             color: context.colors.textMuted,
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -1224,7 +1236,7 @@ class _HeaderCell extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: FontSizes.tag,
                     letterSpacing: 0.9,
                     fontWeight: FontWeight.w700,
                     color: color,
@@ -1233,7 +1245,7 @@ class _HeaderCell extends StatelessWidget {
                 ),
               ),
               if (active) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: Gaps.tiny),
                 SortArrow(
                   descending: descending,
                   size: 12,
@@ -1263,10 +1275,15 @@ class _DiscHeader extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.album_rounded, size: 16, color: colors.textMuted),
-          const SizedBox(width: 8),
+          const SizedBox(width: Gaps.small),
           Text(
             context.trf('DiscNumber', [disc]),
-            style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: colors.textMuted),
+            style: TextStyle(
+              fontSize: FontSizes.caption,
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+              color: colors.textMuted,
+            ),
           ),
         ],
       ),

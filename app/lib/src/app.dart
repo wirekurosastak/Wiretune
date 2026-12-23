@@ -436,7 +436,7 @@ class _NoticeHostState extends State<_NoticeHost> {
                                 // Solid and round, with the hairline edge of the floating bars (and their shadow).
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(30),
+                                    borderRadius: BorderRadius.circular(Radii.notice),
                                     boxShadow: [
                                       BoxShadow(
                                         color: colors.palette.shadow,
@@ -448,14 +448,14 @@ class _NoticeHostState extends State<_NoticeHost> {
                                   ),
                                   child: Material(
                                     color: colors.palette.modal,
-                                    borderRadius: BorderRadius.circular(30),
+                                    borderRadius: BorderRadius.circular(Radii.notice),
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(30),
+                                      borderRadius: BorderRadius.circular(Radii.notice),
                                       onTap: _dismiss,
                                       child: Container(
                                         padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
                                         decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(30),
+                                          borderRadius: BorderRadius.circular(Radii.notice),
                                           border: Border.all(
                                             color: notice.isError
                                                 ? colors.danger.withValues(alpha: 0.6)
@@ -472,11 +472,11 @@ class _NoticeHostState extends State<_NoticeHost> {
                                               // Done and failed in the colours that say so, not the song's.
                                               color: notice.isError ? colors.danger : colors.palette.success,
                                             ),
-                                            const SizedBox(width: 12),
+                                            const SizedBox(width: Gaps.medium),
                                             Expanded(
                                               child: Text(
                                                 notice.message,
-                                                style: TextStyle(fontSize: 13, color: colors.textMain),
+                                                style: TextStyle(fontSize: FontSizes.body, color: colors.textMain),
                                               ),
                                             ),
                                             if (notice.undo case final undo?)
@@ -544,18 +544,21 @@ class _StartupErrorPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.error_outline_rounded, size: 40, color: colors.danger),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Gaps.medium),
                   Text(
                     context.tr('StartupFailedTitle'),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.textMain),
+                    style: TextStyle(fontSize: FontSizes.heading, fontWeight: FontWeight.w800, color: colors.textMain),
                   ),
-                  const SizedBox(height: 12),
-                  SelectableText(message, style: TextStyle(fontSize: 14, color: colors.textMain)),
+                  const SizedBox(height: Gaps.medium),
+                  SelectableText(
+                    message,
+                    style: TextStyle(fontSize: FontSizes.name, color: colors.textMain),
+                  ),
                   if (log != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Gaps.medium),
                     SelectableText(
                       context.trf('StartupFailedLog', [log]),
-                      style: TextStyle(fontSize: 12, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                     ),
                   ],
                 ],

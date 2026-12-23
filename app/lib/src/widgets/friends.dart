@@ -61,7 +61,7 @@ Future<void> showFromFriends(BuildContext context) async {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Text(
             sheet.tr('FromFriends'),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
+            style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: sheet.colors.textMain),
           ),
         ),
         _FromFriendsList(close: () => Navigator.pop(sheet), padding: 24),
@@ -101,7 +101,10 @@ class _FromFriendsList extends StatelessWidget {
         if (items.isEmpty && invites.isEmpty && blends.isEmpty && playlists.isEmpty) {
           return Padding(
             padding: EdgeInsets.fromLTRB(padding, 8, padding, 8),
-            child: Text(context.tr('FromFriendsNone'), style: TextStyle(fontSize: 13, color: colors.textMuted)),
+            child: Text(
+              context.tr('FromFriendsNone'),
+              style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
+            ),
           );
         }
         return Column(
@@ -188,7 +191,7 @@ class _FromFriendsList extends StatelessWidget {
       title: Text(context.trf('PlaylistInvitedYou', [invite.owner.username, invite.name]), maxLines: 2),
       subtitle: Text(
         context.trf('TrackCount', [invite.trackCount]),
-        style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -240,7 +243,7 @@ class _FromFriendsList extends StatelessWidget {
         recommendation.note.isEmpty ? from : '$from: ${recommendation.note}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+        style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
       ),
       trailing: IconButton(
         tooltip: context.tr('Remove'),
@@ -356,14 +359,20 @@ class _FriendPickerState extends State<_FriendPicker> {
         final accounts = snapshot.data;
         final Widget list;
         if (snapshot.hasError) {
-          list = Text('${snapshot.error}', style: TextStyle(color: colors.danger, fontSize: 13));
+          list = Text(
+            '${snapshot.error}',
+            style: TextStyle(color: colors.danger, fontSize: FontSizes.body),
+          );
         } else if (accounts == null) {
           list = const Padding(
             padding: EdgeInsets.all(12),
             child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
           );
         } else if (accounts.isEmpty) {
-          list = Text(context.tr('FriendsNone'), style: TextStyle(color: colors.textMuted, fontSize: 13));
+          list = Text(
+            context.tr('FriendsNone'),
+            style: TextStyle(color: colors.textMuted, fontSize: FontSizes.body),
+          );
         } else {
           list = ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 280),

@@ -209,10 +209,10 @@ class PlayShuffleButtons extends StatelessWidget {
             )
           else if (download != null) ...[
             download!,
-            const SizedBox(width: 10),
+            const SizedBox(width: Gaps.small),
           ],
           shuffle,
-          const SizedBox(width: 10),
+          const SizedBox(width: Gaps.small),
           play,
         ],
       );
@@ -224,7 +224,11 @@ class PlayShuffleButtons extends StatelessWidget {
     );
   }
 
-  static const TextStyle _labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 0.1);
+  static const TextStyle _labelStyle = TextStyle(
+    fontSize: FontSizes.name,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.1,
+  );
 
   static Widget _label(String value) =>
       FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, softWrap: false));
@@ -482,7 +486,7 @@ class SortLabel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: text),
-          const SizedBox(width: 4),
+          const SizedBox(width: Gaps.tiny),
           SortArrow(descending: down, size: (style.fontSize ?? 13) + 1, color: style.color),
         ],
       ),

@@ -340,19 +340,22 @@ class AppDialog extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: colors.textMain),
+                  style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: colors.textMain),
                 ),
                 if (subtitle != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(subtitle!, style: TextStyle(fontSize: 13, color: colors.textMuted)),
+                    child: Text(
+                      subtitle!,
+                      style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
+                    ),
                   ),
-                const SizedBox(height: 14),
+                const SizedBox(height: Gaps.medium),
                 DefaultTextStyle.merge(
-                  style: TextStyle(fontSize: 14, height: 1.4, color: colors.textMain),
+                  style: TextStyle(fontSize: FontSizes.name, height: 1.4, color: colors.textMain),
                   child: content,
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: Gaps.large),
                 Align(
                   alignment: Alignment.centerRight,
                   child: OverflowBar(
@@ -511,7 +514,7 @@ List<Widget> _choices<T extends Object>(
         padding: EdgeInsets.fromLTRB(24, i == 0 ? 8 : 36, 24, 8),
         child: Text(
           title,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textMain),
+          style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: colors.textMain),
         ),
       ),
       for (final choice in choices)
@@ -527,7 +530,7 @@ List<Widget> _choices<T extends Object>(
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: FontSizes.large,
               fontWeight: choice.selected ? FontWeight.w700 : FontWeight.w500,
               color: choice.selected ? colors.accent : colors.textMain,
             ),
@@ -538,7 +541,7 @@ List<Widget> _choices<T extends Object>(
                   choice.subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: colors.textMuted),
+                  style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                 ),
           trailing: choice.selected ? Icon(Icons.check_rounded, color: colors.accent) : null,
           onTap: () => onTap(choice.value),
@@ -547,7 +550,10 @@ List<Widget> _choices<T extends Object>(
     if (note != null)
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-        child: Text(note, style: TextStyle(fontSize: 12.5, height: 1.4, color: colors.textMuted)),
+        child: Text(
+          note,
+          style: TextStyle(fontSize: FontSizes.small, height: 1.4, color: colors.textMuted),
+        ),
       ),
   ];
 }
@@ -580,7 +586,7 @@ Future<T?> showMenuSheet<T>(
           child: Row(
             children: [
               SizedBox.square(dimension: menuSheetCoverSize, child: cover),
-              const SizedBox(width: 14),
+              const SizedBox(width: Gaps.medium),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +595,7 @@ Future<T?> showMenuSheet<T>(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.title, fontWeight: FontWeight.w800, color: colors.textMain),
                     ),
                     if (subtitle != null)
                       Padding(
@@ -598,7 +604,7 @@ Future<T?> showMenuSheet<T>(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13.5, color: colors.textMuted),
+                          style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                         ),
                       ),
                   ],

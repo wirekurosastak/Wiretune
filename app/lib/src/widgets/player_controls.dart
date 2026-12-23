@@ -110,23 +110,23 @@ class TransportControls extends StatelessWidget {
               on: player.isShuffle,
               onPressed: player.toggleShuffle,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: Gaps.tiny),
             IconButton(
               tooltip: withShortcut(context.tr('TipPrevious'), 'Ctrl+←'),
               iconSize: skip,
               onPressed: player.previousTrack,
               icon: const Icon(Icons.skip_previous_rounded),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gaps.small),
             const PlayButton(),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gaps.small),
             IconButton(
               tooltip: withShortcut(context.tr('TipNext'), 'Ctrl+→'),
               iconSize: skip,
               onPressed: player.nextTrack,
               icon: const Icon(Icons.skip_next_rounded),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: Gaps.tiny),
             PlayerModeButton(
               icon: repeatIcon(player),
               tooltip: repeatTip(player),
@@ -349,7 +349,7 @@ class _SeekBarState extends State<SeekBar> {
     final player = context.vm.player;
     final colors = context.colors;
     final timeStyle = TextStyle(
-      fontSize: 11,
+      fontSize: FontSizes.caption,
       fontWeight: FontWeight.w600,
       color: colors.textMuted,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -610,7 +610,7 @@ class _VolumeButtonState extends State<VolumeButton> {
                           Text(
                             '${player.isMuted ? 0 : player.volume.round()}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontSizes.caption,
                               fontWeight: FontWeight.w700,
                               color: colors.textMuted,
                               fontFeatures: const [FontFeature.tabularFigures()],
@@ -735,7 +735,7 @@ class SleepTimerButton extends StatelessWidget {
                 child: Text(
                   (status ?? context.tr('SleepTimer')).toUpperCase(),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontSizes.caption,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w800,
                     color: colors.textMuted,

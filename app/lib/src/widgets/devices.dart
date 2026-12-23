@@ -76,7 +76,7 @@ class DevicesButton extends StatelessWidget {
         Widget entry(IconData icon, String title, String subtitle) => Row(
           children: [
             Icon(icon, size: 20, color: colors.textMuted),
-            const SizedBox(width: 12),
+            const SizedBox(width: Gaps.medium),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +87,7 @@ class DevicesButton extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: colors.textMuted),
+                    style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                   ),
                 ],
               ),
@@ -197,7 +197,7 @@ class DevicesButton extends StatelessWidget {
                 child: Text(
                   context.tr('DevicesTitle').toUpperCase(),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontSizes.caption,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w800,
                     color: colors.textMuted,
@@ -226,7 +226,7 @@ class DevicesButton extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 260),
                     child: Text(
                       context.tr('DevicesNone'),
-                      style: TextStyle(fontSize: 12.5, height: 1.4, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, height: 1.4, color: colors.textMuted),
                     ),
                   ),
                 ),
@@ -281,7 +281,7 @@ String listeningLabel(BuildContext context) {
 /// "Playing on Living room": shown while this player controls another device; "Listening with anna" while it listens
 /// together.
 class PlayingOnLabel extends StatelessWidget {
-  const PlayingOnLabel({super.key, this.fontSize = 12});
+  const PlayingOnLabel({super.key, this.fontSize = FontSizes.small});
 
   final double fontSize;
 

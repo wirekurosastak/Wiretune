@@ -82,16 +82,16 @@ class _ConnectPhoneDialogState extends State<_ConnectPhoneDialog> {
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black54))
                 : QrImageView(data: data, padding: EdgeInsets.zero),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: Gaps.small),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.textMain),
+            style: TextStyle(fontSize: FontSizes.name, fontWeight: FontWeight.w700, color: colors.textMain),
           ),
           Text(
             detail,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: colors.textMuted),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
           ),
         ],
       ),
@@ -115,7 +115,7 @@ class _ConnectPhoneDialogState extends State<_ConnectPhoneDialog> {
                   child: Text(
                     context.trf('ConnectPhoneNoCode', [error]),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: colors.danger),
+                    style: TextStyle(fontSize: FontSizes.body, color: colors.danger),
                   ),
                 ),
               )

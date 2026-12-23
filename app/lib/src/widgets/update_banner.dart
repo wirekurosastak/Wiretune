@@ -54,14 +54,14 @@ class UpdateBanner extends StatelessWidget {
                   maxLines: phone ? 3 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: phone
-                      ? TextStyle(fontSize: 12, color: colors.textMain)
-                      : TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textMain),
+                      ? TextStyle(fontSize: FontSizes.small, color: colors.textMain)
+                      : TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w600, color: colors.textMain),
                 ),
               ),
               if (phone)
                 TextButton(onPressed: update, child: Text(context.tr('Update')))
               else ...[
-                const SizedBox(width: 16),
+                const SizedBox(width: Gaps.large),
                 PressShrink(
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -70,10 +70,10 @@ class UpdateBanner extends StatelessWidget {
                     ),
                     onPressed: update,
                     icon: const Icon(Icons.download_rounded, size: 16),
-                    label: Text(context.tr('Update'), style: const TextStyle(fontSize: 12)),
+                    label: Text(context.tr('Update'), style: const TextStyle(fontSize: FontSizes.small)),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Gaps.small),
               ],
               IconButton(
                 tooltip: context.tr('Later'),

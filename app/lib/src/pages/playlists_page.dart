@@ -146,12 +146,12 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
                       isDense: true,
                       contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: FontSizes.heading, fontWeight: FontWeight.w800),
                     onSubmitted: playlists.confirmRenamePlaylist,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Gaps.small),
               IconButton(
                 tooltip: context.tr('Save'),
                 icon: Icon(Icons.check_rounded, color: colors.accent),
@@ -182,7 +182,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
                       overflow: TextOverflow.ellipsis,
                       style: DetailHeader.isNarrow(context)
                           ? TextStyle(
-                              fontSize: 24,
+                              fontSize: FontSizes.display,
                               letterSpacing: -0.6,
                               fontWeight: FontWeight.w800,
                               color: colors.textMain,
@@ -190,7 +190,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
                           : DetailHeader.titleStyle(context),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: Gaps.small),
                   Icon(Icons.edit_rounded, size: 20, color: colors.textMuted),
                 ],
               ),

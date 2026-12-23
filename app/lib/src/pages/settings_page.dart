@@ -54,7 +54,7 @@ class SettingsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionLabel(context.tr(name), padding: const EdgeInsets.fromLTRB(4, 0, 4, 12)),
-            for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 16), card],
+            for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: Gaps.large), card],
           ],
         );
 
@@ -76,7 +76,7 @@ class SettingsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(child: group('SettingsServerGroup', onServer)),
-                              const SizedBox(width: 24),
+                              const SizedBox(width: Gaps.section),
                               Expanded(child: group('SettingsDeviceGroup', onDevice)),
                             ],
                           )
@@ -84,7 +84,7 @@ class SettingsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               group('SettingsServerGroup', onServer),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: Gaps.section),
                               group('SettingsDeviceGroup', onDevice),
                             ],
                           ),
@@ -216,7 +216,7 @@ class _CardTitle extends StatelessWidget {
             ),
             child: Icon(icon, color: colors.accent, size: 20),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Gaps.medium),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,13 +224,17 @@ class _CardTitle extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: FontSizes.title,
                     letterSpacing: -0.2,
                     fontWeight: FontWeight.w800,
                     color: colors.textMain,
                   ),
                 ),
-                if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 12, color: colors.textMuted)),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                  ),
               ],
             ),
           ),
@@ -256,7 +260,10 @@ class _StatusLine extends StatelessWidget {
     if (text.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Text(text, style: TextStyle(fontSize: 12, color: isError ? colors.danger : colors.textMuted)),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: FontSizes.small, color: isError ? colors.danger : colors.textMuted),
+      ),
     );
   }
 }
@@ -284,12 +291,15 @@ class _SwitchRow extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: FontSizes.large,
                   fontWeight: FontWeight.w700,
                   color: off ? colors.textMuted : colors.textMain,
                 ),
               ),
-              Text(hint, style: TextStyle(fontSize: 12, color: colors.textMuted)),
+              Text(
+                hint,
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+              ),
             ],
           ),
         ),
@@ -316,7 +326,7 @@ class _FieldRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             field,
-            const SizedBox(height: 10),
+            const SizedBox(height: Gaps.small),
             Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 8, children: actions),
           ],
         );
@@ -326,7 +336,7 @@ class _FieldRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: field),
-            for (final action in actions) ...[const SizedBox(width: 10), action],
+            for (final action in actions) ...[const SizedBox(width: Gaps.small), action],
           ],
         ),
       );
@@ -455,7 +465,7 @@ class _AccountCardState extends State<_AccountCard> {
                         hintText: ctx.tr('PasswordMinPlaceholder'),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: Gaps.medium),
                     TextField(
                       controller: confirm,
                       obscureText: true,
@@ -463,8 +473,11 @@ class _AccountCardState extends State<_AccountCard> {
                       onSubmitted: (_) => busy ? null : save(),
                     ),
                     if (error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(error!, style: TextStyle(color: colors.danger, fontSize: 13)),
+                      const SizedBox(height: Gaps.medium),
+                      Text(
+                        error!,
+                        style: TextStyle(color: colors.danger, fontSize: FontSizes.body),
+                      ),
                     ],
                   ],
                 ),
@@ -535,8 +548,11 @@ class _AccountCardState extends State<_AccountCard> {
                       onSubmitted: (_) => busy ? null : save(),
                     ),
                     if (error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(error!, style: TextStyle(color: ctx.colors.danger, fontSize: 13)),
+                      const SizedBox(height: Gaps.medium),
+                      Text(
+                        error!,
+                        style: TextStyle(color: ctx.colors.danger, fontSize: FontSizes.body),
+                      ),
                     ],
                   ],
                 ),
@@ -617,7 +633,7 @@ class _AccountCardState extends State<_AccountCard> {
                 server.serverStatusBadge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: badgeColor),
+                style: TextStyle(fontSize: FontSizes.caption, fontWeight: FontWeight.w800, color: badgeColor),
               ),
             ),
           ),
@@ -646,7 +662,7 @@ class _AccountCardState extends State<_AccountCard> {
             ),
             _StatusLine(server.statusMessage, isError: server.isServerOffline),
             if (server.offersOfflineMode) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(
@@ -655,9 +671,16 @@ class _AccountCardState extends State<_AccountCard> {
                       children: [
                         Text(
                           context.tr('OfflineMode'),
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                          style: TextStyle(
+                            fontSize: FontSizes.large,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textMain,
+                          ),
                         ),
-                        Text(context.tr('OfflineModeHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
+                        Text(
+                          context.tr('OfflineModeHint'),
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                        ),
                       ],
                     ),
                   ),
@@ -665,9 +688,9 @@ class _AccountCardState extends State<_AccountCard> {
                 ],
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: Gaps.large),
             Divider(color: colors.glassBorder, height: 1),
-            const SizedBox(height: 16),
+            const SizedBox(height: Gaps.large),
             if (server.isLoggedIn) ...[
               Row(
                 children: [
@@ -679,22 +702,29 @@ class _AccountCardState extends State<_AccountCard> {
                       color: colors.textMain,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: Gaps.medium),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           server.currentUserName,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textMain),
+                          style: TextStyle(
+                            fontSize: FontSizes.title,
+                            fontWeight: FontWeight.w800,
+                            color: colors.textMain,
+                          ),
                         ),
-                        Text(server.currentUserRole, style: TextStyle(fontSize: 12, color: colors.textMuted)),
+                        Text(
+                          server.currentUserRole,
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gaps.medium),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -737,16 +767,23 @@ class _AccountCardState extends State<_AccountCard> {
               Row(
                 children: [
                   Icon(Icons.account_circle_outlined, size: 40, color: colors.textMuted),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: Gaps.medium),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           context.tr('NotSignedIn'),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.textMain),
+                          style: TextStyle(
+                            fontSize: FontSizes.title,
+                            fontWeight: FontWeight.w800,
+                            color: colors.textMain,
+                          ),
                         ),
-                        Text(context.tr('NotSignedInHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
+                        Text(
+                          context.tr('NotSignedInHint'),
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                        ),
                       ],
                     ),
                   ),
@@ -760,9 +797,9 @@ class _AccountCardState extends State<_AccountCard> {
                 ],
               ),
             if (server.isLoggedIn && server.isAdmin) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: Gaps.section),
               Divider(color: colors.glassBorder, height: 1),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(child: SectionLabel(context.tr('NewUser'), padding: const EdgeInsets.fromLTRB(0, 4, 0, 8))),
@@ -773,7 +810,7 @@ class _AccountCardState extends State<_AccountCard> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: Gaps.tiny),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final add = PressShrink(
@@ -796,7 +833,7 @@ class _AccountCardState extends State<_AccountCard> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final f in fields) ...[Expanded(child: f), const SizedBox(width: 10)],
+                        for (final f in fields) ...[Expanded(child: f), const SizedBox(width: Gaps.small)],
                         add,
                       ],
                     ),
@@ -819,7 +856,7 @@ class _AccountCardState extends State<_AccountCard> {
                           color: colors.textMain,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Gaps.medium),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,12 +864,16 @@ class _AccountCardState extends State<_AccountCard> {
                             Text(
                               user.username,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.textMain),
+                              style: TextStyle(
+                                fontSize: FontSizes.name,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textMain,
+                              ),
                             ),
                             Text(
                               '${context.tr(user.isAdmin ? 'RoleAdmin' : 'RoleUser')} • '
                               '${context.trf('CreatedAt', [user.createdAt])}',
-                              style: TextStyle(fontSize: 12, color: colors.textMuted),
+                              style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                             ),
                           ],
                         ),
@@ -868,7 +909,7 @@ class _AccountCardState extends State<_AccountCard> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(
@@ -877,11 +918,15 @@ class _AccountCardState extends State<_AccountCard> {
                       children: [
                         Text(
                           context.tr('MembersCanRename'),
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                          style: TextStyle(
+                            fontSize: FontSizes.large,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textMain,
+                          ),
                         ),
                         Text(
                           context.tr('MembersCanRenameHint'),
-                          style: TextStyle(fontSize: 12, color: colors.textMuted),
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                         ),
                       ],
                     ),
@@ -1015,7 +1060,7 @@ class _LibraryCardState extends State<_LibraryCard> {
               _StatusLine(context.tr('ServerFolderHelper')),
               _StatusLine(server.serverFolderProblem, isError: true),
               _StatusLine(server.serverFolderMessage, isError: server.serverFolderIsError),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(
@@ -1024,9 +1069,16 @@ class _LibraryCardState extends State<_LibraryCard> {
                       children: [
                         Text(
                           context.tr('LookUpOnline'),
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                          style: TextStyle(
+                            fontSize: FontSizes.large,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textMain,
+                          ),
                         ),
-                        Text(context.tr('LookUpOnlineHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
+                        Text(
+                          context.tr('LookUpOnlineHint'),
+                          style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+                        ),
                       ],
                     ),
                   ),
@@ -1062,7 +1114,7 @@ class _LibraryCardState extends State<_LibraryCard> {
                 ],
               ),
               if (server.isScanning) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Gaps.medium),
                 LinearProgressIndicator(value: server.scanProgress > 0 ? server.scanProgress / 100 : null),
               ],
               _StatusLine(server.localFolderMessage, isError: server.localFolderIsError),
@@ -1095,15 +1147,15 @@ class _DownloadsCard extends StatelessWidget {
         children: [
           Text(
             context.trf('DownloadsLocation', [downloads.destinationDirectory]),
-            style: TextStyle(fontSize: 12, color: colors.textMuted),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
           ),
           const SizedBox(height: 6),
           Text(
             downloads.sizeText,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.textMain),
+            style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w800, color: colors.textMain),
           ),
           _StatusLine(downloads.statusText, isError: downloads.hasError),
-          const SizedBox(height: 14),
+          const SizedBox(height: Gaps.medium),
           _SwitchRow(
             title: context.tr('DownloadsSyncMode'),
             hint: context.tr('DownloadsSyncModeHint'),
@@ -1111,7 +1163,7 @@ class _DownloadsCard extends StatelessWidget {
             onChanged: downloads.setSyncModeEnabled,
           ),
           if (context.vm.hasMobileData) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: Gaps.medium),
             _SwitchRow(
               title: context.tr('DownloadsSyncOnMobileData'),
               hint: context.tr('DownloadsSyncOnMobileDataHint'),
@@ -1120,7 +1172,7 @@ class _DownloadsCard extends StatelessWidget {
             ),
           ],
           if (downloads.hasAnything) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: Gaps.medium),
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
@@ -1199,14 +1251,17 @@ class _RemoteCardState extends State<_RemoteCard> {
               onChanged: (value) => vm.deviceName = value,
             ),
             _StatusLine(vm.remoteStatus, isError: vm.hasRemoteProblem),
-            const SizedBox(height: 14),
+            const SizedBox(height: Gaps.medium),
             Text(
               context.tr('DeviceSharing'),
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.colors.textMain),
+              style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: context.colors.textMain),
             ),
             const SizedBox(height: 2),
-            Text(context.tr('DeviceSharingHint'), style: TextStyle(fontSize: 12, color: context.colors.textMuted)),
-            const SizedBox(height: 10),
+            Text(
+              context.tr('DeviceSharingHint'),
+              style: TextStyle(fontSize: FontSizes.small, color: context.colors.textMuted),
+            ),
+            const SizedBox(height: Gaps.small),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1254,8 +1309,9 @@ class _AudioCard extends StatelessWidget {
       builder: (context, _) {
         final devices = audio.availableDevices;
         final tizen = AppPlatform.current.isTizen;
-        TextStyle heading() => TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain);
-        TextStyle hint() => TextStyle(fontSize: 12, color: colors.textMuted);
+        TextStyle heading() =>
+            TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain);
+        TextStyle hint() => TextStyle(fontSize: FontSizes.small, color: colors.textMuted);
 
         Widget mode(
           String badgeText,
@@ -1296,7 +1352,7 @@ class _AudioCard extends StatelessWidget {
                               badgeText,
                               style: TextStyle(
                                 color: fg,
-                                fontSize: 10.5,
+                                fontSize: FontSizes.tag,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0.6,
                               ),
@@ -1308,11 +1364,17 @@ class _AudioCard extends StatelessWidget {
                     Switch(value: value, activeTrackColor: fg, onChanged: available ? onChanged : null),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(description, style: TextStyle(fontSize: 11.5, height: 1.35, color: colors.textMuted)),
+                const SizedBox(height: Gaps.small),
+                Text(
+                  description,
+                  style: TextStyle(fontSize: FontSizes.small, height: 1.35, color: colors.textMuted),
+                ),
                 if (!available) ...[
                   const SizedBox(height: 6),
-                  Text(context.tr('ExclusiveUnavailable'), style: TextStyle(fontSize: 10, color: palette.warning)),
+                  Text(
+                    context.tr('ExclusiveUnavailable'),
+                    style: TextStyle(fontSize: FontSizes.tag, color: palette.warning),
+                  ),
                 ],
               ],
             ),
@@ -1349,7 +1411,7 @@ class _AudioCard extends StatelessWidget {
                   Switch(value: vm.isGaplessEnabled, onChanged: (v) => vm.isGaplessEnabled = v),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(
@@ -1364,10 +1426,10 @@ class _AudioCard extends StatelessWidget {
                   Switch(value: vm.isAutoplayEnabled, onChanged: (v) => vm.isAutoplayEnabled = v),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               Text(context.tr('SettingsNormalization'), style: heading()),
               Text(context.tr('SettingsNormalizationHint'), style: hint()),
-              const SizedBox(height: 10),
+              const SizedBox(height: Gaps.small),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -1385,7 +1447,7 @@ class _AudioCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               Row(
                 children: [
                   Expanded(
@@ -1402,9 +1464,9 @@ class _AudioCard extends StatelessWidget {
                 ],
               ),
               if (vm.isEqualizerOn && !audio.isBitPerfect) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: Gaps.small),
                 _EqualizerSliders(vm: vm),
-                const SizedBox(height: 8),
+                const SizedBox(height: Gaps.small),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1423,14 +1485,17 @@ class _AudioCard extends StatelessWidget {
                   ],
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
               Text(context.tr('SettingsStreamingQuality'), style: heading()),
               Text(context.tr('SettingsStreamingQualityHint'), style: hint()),
               if (!vm.session.serverConverts)
                 Text(context.tr('StreamingNoConversion'), style: hint().copyWith(color: colors.palette.warning)),
               // A phone has one quality for Wi-Fi and one for mobile data.
-              if (vm.hasMobileData) ...[const SizedBox(height: 10), Text(context.tr('StreamingOnWifi'), style: hint())],
-              const SizedBox(height: 10),
+              if (vm.hasMobileData) ...[
+                const SizedBox(height: Gaps.small),
+                Text(context.tr('StreamingOnWifi'), style: hint()),
+              ],
+              const SizedBox(height: Gaps.small),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -1445,9 +1510,9 @@ class _AudioCard extends StatelessWidget {
                 ],
               ),
               if (vm.hasMobileData) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Gaps.medium),
                 Text(context.tr('StreamingOnMobileData'), style: hint()),
-                const SizedBox(height: 10),
+                const SizedBox(height: Gaps.small),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1464,15 +1529,15 @@ class _AudioCard extends StatelessWidget {
             ],
             if (audio.hasDeviceChoice) ...[
               if (!tizen) ...[
-                const SizedBox(height: 18),
+                const SizedBox(height: Gaps.large),
                 Divider(color: colors.glassBorder, height: 1),
-                const SizedBox(height: 14),
+                const SizedBox(height: Gaps.medium),
               ],
               Text(
                 context.tr('OutputDevice'),
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textMuted),
+                style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, color: colors.textMuted),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Gaps.small),
               DropdownButtonFormField<String>(
                 initialValue: devices.any((d) => d.id == audio.selectedDevice?.id) ? audio.selectedDevice?.id : null,
                 isExpanded: true,
@@ -1483,7 +1548,7 @@ class _AudioCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(Icons.speaker_outlined, size: 16, color: colors.textMain),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: Gaps.small),
                           Flexible(
                             child: Text(
                               d.name,
@@ -1492,13 +1557,13 @@ class _AudioCard extends StatelessWidget {
                             ),
                           ),
                           if (d.driverType.isNotEmpty) ...[
-                            const SizedBox(width: 10),
+                            const SizedBox(width: Gaps.small),
                             Flexible(
                               child: Text(
                                 '[${d.driverType}]',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11, color: colors.textMuted),
+                                style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
                               ),
                             ),
                           ],
@@ -1508,12 +1573,15 @@ class _AudioCard extends StatelessWidget {
                 ],
                 onChanged: (id) => audio.selectDevice(devices.where((d) => d.id == id).firstOrNull),
               ),
-              const SizedBox(height: 8),
-              Text(audio.hardwareStatusText, style: TextStyle(fontSize: 11.5, color: colors.textMuted)),
+              const SizedBox(height: Gaps.small),
+              Text(
+                audio.hardwareStatusText,
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+              ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: Gaps.large),
               Divider(color: colors.glassBorder, height: 1),
-              const SizedBox(height: 14),
+              const SizedBox(height: Gaps.medium),
 
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -1534,12 +1602,18 @@ class _AudioCard extends StatelessWidget {
                     audio.setBitPerfect,
                   );
                   if (constraints.maxWidth < 420) {
-                    return Column(children: [exclusive, const SizedBox(height: 10), bitPerfect]);
+                    return Column(
+                      children: [
+                        exclusive,
+                        const SizedBox(height: Gaps.small),
+                        bitPerfect,
+                      ],
+                    );
                   }
                   return Row(
                     children: [
                       Expanded(child: exclusive),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: Gaps.small),
                       Expanded(child: bitPerfect),
                     ],
                   );
@@ -1547,15 +1621,15 @@ class _AudioCard extends StatelessWidget {
               ),
             ],
 
-            const SizedBox(height: 18),
+            const SizedBox(height: Gaps.large),
             Divider(color: colors.glassBorder, height: 1),
-            const SizedBox(height: 14),
+            const SizedBox(height: Gaps.medium),
 
             Text(
               context.tr('SignalPath'),
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.textMuted),
+              style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w700, color: colors.textMuted),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Gaps.small),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: colors.surface1, borderRadius: BorderRadius.circular(Radii.small)),
@@ -1564,7 +1638,7 @@ class _AudioCard extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontFamilyFallback: const ['JetBrains Mono', 'Consolas', 'DejaVu Sans Mono', 'Courier New'],
-                  fontSize: 11.5,
+                  fontSize: FontSizes.small,
                   height: 18 / 11.5,
                   color: palette.success,
                 ),
@@ -1605,11 +1679,14 @@ class _AppearanceCard extends StatelessWidget {
         children: [
           Text(
             context.tr('Language'),
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+            style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain),
           ),
           const SizedBox(height: 2),
-          Text(context.tr('SettingsLanguageHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
-          const SizedBox(height: 10),
+          Text(
+            context.tr('SettingsLanguageHint'),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+          ),
+          const SizedBox(height: Gaps.small),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1618,15 +1695,18 @@ class _AppearanceCard extends StatelessWidget {
                 _choice(l.nativeName, selected: l.code == vm.language, onPressed: () => vm.changeLanguage(l.code)),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Gaps.medium),
           // The themes as choices, like the languages.
           Text(
             context.tr('Theme'),
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+            style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain),
           ),
           const SizedBox(height: 2),
-          Text(context.tr('SettingsThemeHint'), style: TextStyle(fontSize: 12, color: colors.textMuted)),
-          const SizedBox(height: 10),
+          Text(
+            context.tr('SettingsThemeHint'),
+            style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+          ),
+          const SizedBox(height: Gaps.small),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1635,9 +1715,9 @@ class _AppearanceCard extends StatelessWidget {
                 _choice(context.tr(key), selected: vm.theme == theme, onPressed: () => vm.setTheme(theme)),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gaps.large),
           Divider(color: colors.glassBorder, height: 1),
-          const SizedBox(height: 14),
+          const SizedBox(height: Gaps.medium),
           Row(
             children: [
               Expanded(
@@ -1646,11 +1726,11 @@ class _AppearanceCard extends StatelessWidget {
                   children: [
                     Text(
                       context.tr('SettingsOnlineLyrics'),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain),
                     ),
                     Text(
                       context.tr('SettingsOnlineLyricsHint'),
-                      style: TextStyle(fontSize: 12, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                     ),
                   ],
                 ),
@@ -1658,7 +1738,7 @@ class _AppearanceCard extends StatelessWidget {
               Switch(value: vm.useOnlineLyrics, onChanged: (v) => vm.useOnlineLyrics = v),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Gaps.medium),
           Row(
             children: [
               Expanded(
@@ -1667,11 +1747,11 @@ class _AppearanceCard extends StatelessWidget {
                   children: [
                     Text(
                       context.tr('SettingsPerformanceStats'),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain),
                     ),
                     Text(
                       context.tr('SettingsPerformanceStatsHint'),
-                      style: TextStyle(fontSize: 12, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                     ),
                   ],
                 ),
@@ -1694,7 +1774,7 @@ class _AboutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.vm;
     final colors = context.colors;
-    final text = TextStyle(fontSize: 12.5, height: 1.45, color: colors.textMuted);
+    final text = TextStyle(fontSize: FontSizes.small, height: 1.45, color: colors.textMuted);
     return _SettingsCard(
       crossAxisAlignment: CrossAxisAlignment.start,
       title: _CardTitle(
@@ -1705,12 +1785,12 @@ class _AboutCard extends StatelessWidget {
       children: [
         if (vm.session.isServerOlder) ...[
           Text(context.tr('ErrorUnknownRoute'), style: text.copyWith(color: colors.palette.warning)),
-          const SizedBox(height: 4),
+          const SizedBox(height: Gaps.tiny),
         ],
         Text(WiretuneInfo.copyright, style: text),
-        const SizedBox(height: 4),
+        const SizedBox(height: Gaps.tiny),
         Text(context.tr('AboutLicense'), style: text),
-        const SizedBox(height: 4),
+        const SizedBox(height: Gaps.tiny),
         // Selectable, so that it can be copied (the app opens no browser).
         SelectableText.rich(
           TextSpan(
@@ -1726,7 +1806,7 @@ class _AboutCard extends StatelessWidget {
         ),
         // Only a copy that a release can update looks for one (not a debug build, iOS or Tizen).
         if (vm.updates.isSupported) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: Gaps.medium),
           Row(
             children: [
               Expanded(
@@ -1735,11 +1815,11 @@ class _AboutCard extends StatelessWidget {
                   children: [
                     Text(
                       context.tr('SettingsUpdateCheck'),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.large, fontWeight: FontWeight.w700, color: colors.textMain),
                     ),
                     Text(
                       context.tr('SettingsUpdateCheckHint'),
-                      style: TextStyle(fontSize: 12, color: colors.textMuted),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
                     ),
                   ],
                 ),
@@ -1752,7 +1832,7 @@ class _AboutCard extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: Gaps.medium),
         OutlinedButton.icon(
           onPressed: () => showLicensePage(
             context: context,
@@ -1767,7 +1847,7 @@ class _AboutCard extends StatelessWidget {
         ),
         // A phone's log is in the app's private storage: this hands a copy to the app the user picks.
         if (AppPlatform.current.canShareLog) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Gaps.small),
           OutlinedButton.icon(
             onPressed: () async {
               try {
@@ -1819,32 +1899,44 @@ class _FriendsCardState extends State<_FriendsCard> {
         ),
         children: [
           if (friends.friends.isEmpty && friends.friendsError.isEmpty)
-            Text(context.tr('FriendsNone'), style: TextStyle(color: colors.textMuted, fontSize: 13)),
+            Text(
+              context.tr('FriendsNone'),
+              style: TextStyle(color: colors.textMuted, fontSize: FontSizes.body),
+            ),
           for (final account in friends.friends) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Icon(Icons.person_outline_rounded, size: 18, color: colors.textMuted),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: Gaps.small),
                   Expanded(
                     child: Text(
                       account.username,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: colors.textMain),
+                      style: TextStyle(fontSize: FontSizes.body, color: colors.textMain),
                     ),
                   ),
                   if (friends.blocked.contains(account.id)) ...[
-                    Text(context.tr('Blocked'), style: TextStyle(fontSize: 12, color: colors.danger)),
-                    const SizedBox(width: 8),
+                    Text(
+                      context.tr('Blocked'),
+                      style: TextStyle(fontSize: FontSizes.small, color: colors.danger),
+                    ),
+                    const SizedBox(width: Gaps.small),
                     TextButton(
                       onPressed: () => friends.setBlocked(account, false),
-                      child: Text(context.tr('Unblock'), style: TextStyle(color: colors.accent, fontSize: 13)),
+                      child: Text(
+                        context.tr('Unblock'),
+                        style: TextStyle(color: colors.accent, fontSize: FontSizes.body),
+                      ),
                     ),
                   ] else
                     TextButton(
                       onPressed: () => friends.setBlocked(account, true),
-                      child: Text(context.tr('Block'), style: TextStyle(color: colors.danger, fontSize: 13)),
+                      child: Text(
+                        context.tr('Block'),
+                        style: TextStyle(color: colors.danger, fontSize: FontSizes.body),
+                      ),
                     ),
                 ],
               ),
@@ -1881,7 +1973,10 @@ class _HiddenContentCard extends StatelessWidget {
             if (hidden.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(context.tr('HiddenContentEmpty'), style: TextStyle(color: colors.textMuted, fontSize: 13)),
+                child: Text(
+                  context.tr('HiddenContentEmpty'),
+                  style: TextStyle(color: colors.textMuted, fontSize: FontSizes.body),
+                ),
               )
             else ...[
               ConstrainedBox(
@@ -1906,7 +2001,7 @@ class _HiddenContentCard extends StatelessWidget {
                 ),
               ),
               if (hidden.length > 1) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Gaps.medium),
                 Align(
                   alignment: Alignment.centerRight,
                   child: OutlinedButton.icon(
@@ -1943,18 +2038,21 @@ class _HiddenContentCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 18, color: colors.textMuted),
-          const SizedBox(width: 10),
+          const SizedBox(width: Gaps.small),
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, color: colors.textMain),
+              style: TextStyle(fontSize: FontSizes.body, color: colors.textMain),
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Gaps.small),
           TextButton(
             onPressed: onUnhide,
-            child: Text(context.tr('Unhide'), style: TextStyle(color: colors.accent, fontSize: 13)),
+            child: Text(
+              context.tr('Unhide'),
+              style: TextStyle(color: colors.accent, fontSize: FontSizes.body),
+            ),
           ),
         ],
       ),
