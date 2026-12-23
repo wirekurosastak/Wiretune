@@ -211,7 +211,7 @@ void main() {
     addTearDown(() => folder.deleteSync(recursive: true));
     final library = createLibrary()..initialize();
     final network = StreamController<Network>();
-    final played = TestSupport.makeServerTrack('s1', 'Played before');
+    final played = TestSupport.makeServerTrack('s1', 'Played before')..hasCoverArt = true;
     File(p.join(folder.path, '${WiretuneAudioEngine.cacheKey(played, null)}.flac')).writeAsBytesSync([1]);
     final vm = (await tester.runAsync(() async {
       final session = await signedInSession(
@@ -245,6 +245,7 @@ void main() {
     await on(Network.wifi);
     expect(find.text('Never played'), findsOneWidget);
     expect(find.byIcon(Icons.cached_rounded), findsNothing);
+    expect(vm.offlinePictures, {library.getTrack('s1')!.coverArtPath});
 
     // Leaving the house: a moment without either is no reason.
     await on(Network.none, wait: 20);

@@ -109,6 +109,12 @@ Future<void> main() async {
     CoverArt.authToken = session.authToken;
   });
   CoverArt.localCopy = vm.downloadService.localCover;
+  void keepPictures() {
+    if (session.isLoggedIn && !vm.downloadService.isOnMobileData) unawaited(CoverArt.keep(vm.offlinePictures));
+  }
+
+  library.libraryChanged.listen((_) => keepPictures());
+  vm.audioEngine.trackChanged.listen((_) => keepPictures()); // the last one may be cached by now
   unawaited(platform.excludeFromBackup(vm.downloadService.directory));
   unawaited(platform.excludeFromBackup(vm.downloadService.workDirectory));
 

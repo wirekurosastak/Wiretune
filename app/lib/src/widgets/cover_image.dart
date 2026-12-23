@@ -22,8 +22,8 @@ abstract final class CoverArt {
   /// The downloaded copy of the cover at a URL, if there is one.
   static String? Function(String url)? localCopy;
 
-  /// Where the server's covers are kept once shown, so that they appear at once, also offline; null keeps them in
-  /// memory only.
+  /// Where covers and artists' pictures from the network are kept once shown, so that they appear at once, also offline;
+  /// null keeps them in memory only.
   static String? cacheDirectory;
 
   /// What the kept covers may take on disk; past it, the ones kept longest go first.
@@ -43,7 +43,7 @@ abstract final class CoverArt {
       final ownServer = server != null && server.isNotEmpty && pathOrUrl.startsWith(server);
       final headers = ownServer && token != null ? {'Authorization': 'Bearer $token'} : null;
       final cache = cacheDirectory;
-      image = ownServer && cache != null
+      image = cache != null
           ? _KeptCover(pathOrUrl, p.join(cache, '${stableId(pathOrUrl)}.img'), headers)
           : NetworkImage(pathOrUrl, headers: headers);
     } else {
@@ -66,6 +66,24 @@ abstract final class CoverArt {
     return file != null && File(file).existsSync() ? file : null;
   }
 
+  static bool _keeping = false;
+
+  /// Keeps the pictures at [urls] on disk before they are shown: those of music that plays offline.
+  static Future<void> keep(Iterable<String> urls) async {
+    if (_keeping) return;
+    _keeping = true;
+    for (final url in urls) {
+      final image = provider(url);
+      if (image is! _KeptCover || await File(image.path).exists()) continue;
+      try {
+        await image.fetch();
+      } catch (e) {
+        WiretuneLog.debug('CoverArt', 'Could not keep a picture: $e'); // tried again the next time
+      }
+    }
+    _keeping = false;
+  }
+
   /// Keeps the kept covers within their limit: the oldest go first.
   static Future<void> trimCache() async {
     final cache = cacheDirectory;
@@ -86,8 +104,8 @@ abstract final class CoverArt {
   }
 }
 
-/// A cover from the server, kept on disk: downloaded once, then read from the file. Its address carries the cover's
-/// version, so a cover that changed is another file, never a stale one.
+/// A picture from the network, kept on disk: downloaded once, then read from the file. A server cover's address carries
+/// its version, so one that changed is another file, never a stale one.
 class _KeptCover extends ImageProvider<_KeptCover> {
   const _KeptCover(this.url, this.path, this.headers);
 
@@ -115,13 +133,16 @@ class _KeptCover extends ImageProvider<_KeptCover> {
           await file.delete(); // damaged: downloaded again below
         }
       }
-      return await decode(await ui.ImmutableBuffer.fromUint8List(await (_downloads[url] ??= _download())));
+      return await decode(await ui.ImmutableBuffer.fromUint8List(await fetch()));
     } catch (_) {
       // Not remembered as broken: the next showing tries again (the server may be back by then).
       scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
       rethrow;
     }
   }
+
+  /// Downloads it and keeps it.
+  Future<Uint8List> fetch() => _downloads[url] ??= _download();
 
   Future<Uint8List> _download() async {
     try {

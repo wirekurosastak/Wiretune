@@ -781,6 +781,16 @@ class MainViewModel extends ChangeNotifier {
     library.showOnly(offline ? (t) => downloadService.hasCopy(t) || !audioEngine.fetches(t) : null);
   }
 
+  /// The pictures of what plays without the server (the downloaded copies and the cached tracks): kept on the device,
+  /// they show without it too.
+  Set<String> get offlinePictures => {
+    for (final track in library.tracks)
+      if (!track.isLocal && !audioEngine.fetches(track)) ...[
+        ?track.coverArtPath,
+        ?library.getArtistByName(track.effectiveAlbumArtist)?.picturePath,
+      ],
+  };
+
   // ── Status lines ───────────────────────────────────────────────────────────────────────────────
 
   /// Why the player could not start (its database can't be opened, say); it then shows only this.

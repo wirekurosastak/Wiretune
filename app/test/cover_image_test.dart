@@ -18,6 +18,35 @@ void main() {
     'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAJ0lEQVR4nGN44JDg0PDA4UDDgw0GDHDWA4cEBjjLoeEBA5zlcKABAJiSGYEhhgnzAAAAAElFTkSuQmCC',
   );
 
+  testWidgets("pictures are kept before they are shown, an artist's from another site too, without the token", (
+    tester,
+  ) async {
+    final cache = Directory.systemTemp.createTempSync('wiretune_covers_');
+    addTearDown(() => cache.deleteSync(recursive: true));
+    final asked = <String, String?>{};
+    CoverArt.serverUrl = 'http://server:5200';
+    CoverArt.authToken = 'sign-in-token';
+    CoverArt.cacheDirectory = cache.path;
+    CoverArt.client = MockClient((request) async {
+      asked['${request.url}'] = request.headers['Authorization'];
+      if (request.url.path.endsWith('gone')) return http.Response('', 404);
+      return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});
+    });
+    addTearDown(() {
+      CoverArt.serverUrl = null;
+      CoverArt.authToken = null;
+      CoverArt.cacheDirectory = null;
+      CoverArt.client = http.Client();
+    });
+    const pictures = ['http://server:5200/gone', 'http://server:5200/album', 'https://elsewhere.example/artist.jpg'];
+    await tester.runAsync(() => CoverArt.keep(pictures));
+    expect(asked, {pictures[0]: 'Bearer sign-in-token', pictures[1]: 'Bearer sign-in-token', pictures[2]: null});
+
+    asked.clear();
+    await tester.runAsync(() => CoverArt.keep(pictures.skip(1)));
+    expect(asked, isEmpty);
+  });
+
   testWidgets('a cover is downloaded once, then read from the disk; a new version is downloaded again', (tester) async {
     final cache = Directory.systemTemp.createTempSync('wiretune_covers_');
     addTearDown(() => cache.deleteSync(recursive: true));
