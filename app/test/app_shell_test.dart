@@ -1123,8 +1123,7 @@ void main() {
     for (final (language, size, tv) in [
       for (final LanguageInfo(code: language) in Localizer.languages)
         for (final (size, tv) in const [(Size(360, 640), false), (Size(960, 540), true), (Size(1280, 720), false)])
-          // A TV's Settings are too narrow for the signed-out row's Hungarian and German: nobody sees them signed out.
-          if (!tv || language == 'en') (language, size, tv),
+          (language, size, tv),
     ]) {
       Localizer.instance.setLanguage(language);
       AppPlatform.forTesting(tv: tv);
@@ -1155,6 +1154,89 @@ void main() {
         vm.closeNowPlaying();
       }
     }
+  });
+
+  testWidgets("a small phone's Settings cards show all they hold in every language with a large font", (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    AppPlatform.forTesting(system: 'android');
+    // An administrator's, on a phone that has mobile data: the most there is to show.
+    final vm = await pumpApp(tester, const Size(360, 1600), () async {
+      final library = createLibrary();
+      library.initialize();
+      return MainViewModel(
+        TestSupport.createEngine(),
+        library,
+        await signedInSession(library, tracks: [TestSupport.makeServerTrack('s1', 'Naima')]),
+        capabilities: const DeviceCapabilities(kind: DeviceKind.phone, mobileData: Stream.empty()),
+      );
+    });
+    addTearDown(vm.dispose);
+    vm.isEqualizerOn = true;
+    vm.navigateTo(AppSection.settings);
+    await settle(tester);
+    final titles = find.byIcon(Icons.expand_more_rounded, skipOffstage: false);
+    for (var i = 0; i < titles.evaluate().length; i++) {
+      await tester.ensureVisible(titles.at(i));
+      await settle(tester);
+      await tester.tap(titles.at(i));
+      await settle(tester);
+    }
+    expect(find.text(Localizer.get('DownloadsSyncOnMobileData'), skipOffstage: false), findsOneWidget);
+    for (final LanguageInfo(:code) in Localizer.languages) {
+      vm.changeLanguage(code);
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: code);
+    }
+    // Folded again, for the tests after this one.
+    for (var i = titles.evaluate().length - 1; i >= 0; i--) {
+      await tester.ensureVisible(titles.at(i));
+      await settle(tester);
+      await tester.tap(titles.at(i));
+      await settle(tester);
+    }
+    await tester.runAsync(pumpEventQueue);
+  });
+
+  testWidgets('a name too long for its lines on an album’s page is set smaller, on a line more, and read whole', (
+    tester,
+  ) async {
+    const long = 'Music for the Opening and the Closing of Doors, Volume Two';
+    final vm = await pumpApp(tester, const Size(1400, 900), () async {
+      final library = createLibrary([
+        TestSupport.makeTrack('1', 'Interlude', album: long),
+        TestSupport.makeTrack('2', 'Other', album: 'Short'),
+      ]);
+      library.initialize();
+      return createMainViewModel(library);
+    });
+    Text name(String title) => tester.widget<Text>(
+      find.descendant(
+        of: find.byType(DetailHeader),
+        matching: find.byWidgetPredicate((w) => w is Text && w.data?.replaceAll(' ', ' ') == title),
+      ),
+    );
+    vm.openAlbum(vm.library.albums.firstWhere((a) => a.title == 'Short'));
+    await settle(tester);
+    expect((name('Short').style!.fontSize, name('Short').maxLines), (FontSizes.hero, 2));
+    vm.openAlbum(vm.library.albums.firstWhere((a) => a.title == long));
+    await settle(tester);
+    expect((name(long).style!.fontSize, name(long).maxLines), (FontSizes.page, 3));
+  });
+
+  testWidgets('the header of a playlist with nothing in it offers nothing to queue or add', (tester) async {
+    final vm = await pumpApp(tester, const Size(1400, 900));
+    final empty = (await tester.runAsync(() async => vm.library.createPlaylist('Empty')))!;
+    vm.navigateTo(AppSection.playlists);
+    vm.playlists.openPlaylist(vm.library.getPlaylist(empty.id));
+    await settle(tester);
+    HeaderIconButton button(String tip) => tester.widget<HeaderIconButton>(
+      find.byWidgetPredicate((w) => w is HeaderIconButton && w.tooltip == Localizer.get(tip)),
+    );
+    for (final tip in ['PlayNext', 'AddToQueue', 'AddToPlaylist']) {
+      expect(button(tip).onPressed, isNull, reason: tip);
+    }
+    expect(button('PlaylistDeleteAction').onPressed, isNotNull);
   });
 
   testWidgets("the full-screen player has the playing track's colours, though another album's page is open under it", (
