@@ -784,7 +784,8 @@ class MainViewModel extends ChangeNotifier {
   }
 
   /// The server's tracks that play without it: the downloaded copies and the cached ones.
-  Iterable<Track> get offlineTracks => library.tracks.where((t) => !t.isLocal && !audioEngine.fetches(t));
+  Iterable<Track> get offlineTracks => library.tracks.where(playsOffline);
+  bool playsOffline(Track track) => !track.isLocal && !audioEngine.fetches(track);
 
   /// The covers of [tracks] and the pictures of their artists: kept on the device, they show offline too.
   Set<String> picturesOf(Iterable<Track> tracks) => {

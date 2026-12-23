@@ -106,6 +106,9 @@ class DownloadService {
   /// Raised when the choices, the copies, the progress or the error change.
   final Event<void> changed = Event<void>();
 
+  /// A track has downloaded.
+  final Event<Track> downloaded = Event<Track>();
+
   /// Where the copies go unless the app says otherwise: `Wiretune` in the user's music folder on a computer (and on
   /// Android, whose music folder the app sets in [AppPaths.platformMusicFolder]); `Downloads` in the app's own data on
   /// the other devices.
@@ -577,6 +580,7 @@ class DownloadService {
       } else {
         await _placeCopy(job.partPath, job.track);
         WiretuneLog.info('Downloads', "Downloaded '${job.track.artist} - ${job.track.title}'.");
+        downloaded.emit(job.track);
       }
       _errorKey = null;
       _retryDelay = _firstRetry;

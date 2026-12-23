@@ -66,23 +66,20 @@ abstract final class CoverArt {
     return file != null && File(file).existsSync() ? file : null;
   }
 
-  static bool _keeping = false;
+  static Future<void> _keeping = Future.value();
 
-  /// Keeps the pictures at [urls] on disk before they are shown: those of music that plays offline.
-  static Future<void> keep(Iterable<String> urls) async {
-    if (_keeping) return;
-    _keeping = true;
+  /// Keeps the pictures at [urls] on disk before they are shown: those of music that plays offline. One download at a
+  /// time, after what was asked for before.
+  static Future<void> keep(Iterable<String> urls) => _keeping = _keeping.then((_) async {
     for (final url in urls) {
-      final image = provider(url);
-      if (image is! _KeptCover || await File(image.path).exists()) continue;
       try {
-        await image.fetch();
+        final image = provider(url);
+        if (image is _KeptCover && !await File(image.path).exists()) await image.fetch();
       } catch (e) {
         WiretuneLog.debug('CoverArt', 'Could not keep a picture: $e'); // tried again the next time
       }
     }
-    _keeping = false;
-  }
+  });
 
   /// Keeps the kept covers within their limit: the oldest go first.
   static Future<void> trimCache() async {

@@ -9,7 +9,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart' hide Track;
+import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
@@ -22,6 +22,7 @@ import 'src/audio/media_session.dart';
 import 'src/audio/mobile_audio.dart';
 import 'src/audio/tizen_driver.dart';
 import 'src/debug/ui_automation_server.dart';
+import 'src/offline_pictures.dart';
 import 'src/platform.dart';
 import 'src/update_installer.dart';
 import 'src/view_models/main_view_model.dart';
@@ -78,13 +79,14 @@ Future<void> main() async {
   final session = ServerSession(library, repository);
   // Only a release build looks for updates: one built from source would replace itself with the release.
   final updateInstaller = kReleaseMode ? await UpdateInstaller.detect(platform) : null;
+  final artistPictures = ArtistPictureService.createDefault();
   late final MainViewModel vm;
   vm = MainViewModel(
     WiretuneAudioEngine(driver),
     library,
     session,
     onlineLyrics: OnlineLyrics.createDefault(),
-    artistPictures: ArtistPictureService.createDefault(),
+    artistPictures: artistPictures,
     capabilities: DeviceCapabilities(
       supportsLocalFolder: platform.supportsLocalFolder,
       requestFolderAccess: platform.requestAudioAccess,
@@ -109,12 +111,7 @@ Future<void> main() async {
     CoverArt.authToken = session.authToken;
   });
   CoverArt.localCopy = vm.downloadService.localCover;
-  // Of what plays offline, and of each track as it plays, which the cache keeps; until the phone leaves Wi-Fi.
-  void keepPictures(Iterable<Track> tracks) => unawaited(
-    CoverArt.keep(vm.picturesOf(tracks).takeWhile((_) => session.isLoggedIn && !vm.downloadService.isOnMobileData)),
-  );
-  library.libraryChanged.listen((_) => keepPictures(vm.offlineTracks));
-  vm.audioEngine.trackChanged.listen((track) => keepPictures([if (track != null && !track.isLocal) track]));
+  keepOfflinePictures(vm, artistPictures);
   unawaited(platform.excludeFromBackup(vm.downloadService.directory));
   unawaited(platform.excludeFromBackup(vm.downloadService.workDirectory));
 
