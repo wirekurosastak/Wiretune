@@ -737,7 +737,13 @@ class _PhonePageHeader extends StatelessWidget {
               ),
             ),
             // The top bar's buttons stand here: the title stops short of them.
-            if (buttons == null) SizedBox(width: PinnedTitleBar.buttonSize * _topButtonCount(context)) else ...buttons,
+            if (buttons == null)
+              ListenableBuilder(
+                listenable: Listenable.merge([context.vm.player, context.vm.friends]),
+                builder: (context, _) => SizedBox(width: PinnedTitleBar.buttonSize * _topButtonCount(context)),
+              )
+            else
+              ...buttons,
           ],
         ),
       ),
@@ -765,7 +771,9 @@ class _PhonePageHeader extends StatelessWidget {
                         if (action is PlayShuffleButtons)
                           action
                         else
+                          // The sort says the most ("Hinzugefügt ↓"): a little wider than the others.
                           Expanded(
+                            flex: i == 0 ? 5 : 4,
                             child: SizedBox(height: PhoneChrome.controlHeight, child: action),
                           ),
                       ],
@@ -848,7 +856,13 @@ List<Widget> _topButtons(BuildContext context, {ValueListenable<double>? pullIn}
   ];
 }
 
-int _topButtonCount(BuildContext context) => context.vm.selectedSection == AppSection.settings ? 1 : 4;
+/// How many of [_topButtons] there are now: a large font leaves a long title no room to spare for one that isn't.
+int _topButtonCount(BuildContext context) {
+  final vm = context.vm;
+  final devices = DevicesButton.isShown(vm.player, whileNothingLoaded: true) ? 1 : 0;
+  if (vm.selectedSection == AppSection.settings) return devices;
+  return devices + (vm.friends.isAvailable ? 3 : 2);
+}
 
 Widget _searchButton(BuildContext context) => SizedBox.square(
   dimension: PinnedTitleBar.buttonSize,
@@ -1461,11 +1475,6 @@ class _PinnedTitleBarState extends State<PinnedTitleBar> {
     final colors = context.colors;
     final background = colors.palette.background;
     final barMiddle = _barMiddle(context);
-    final available =
-        MediaQuery.sizeOf(context).width -
-        _barLeft -
-        8 -
-        PinnedTitleBar.buttonSize * (widget.onBack == null ? _topButtonCount(context) : (widget.menu == null ? 1 : 2));
     final start = math.min(rest.middle, barMiddle);
     final end = PinnedTitleBar._barTitle.fontSize! / (rest.style.fontSize ?? PinnedTitleBar._barTitle.fontSize!);
     final shrinksAt = _shrinksAt(rest);
@@ -1473,6 +1482,8 @@ class _PinnedTitleBarState extends State<PinnedTitleBar> {
       listenable: _titleMotion,
       builder: (context, _) {
         if (!_taken.value) return const SizedBox.shrink();
+        final buttons = widget.onBack == null ? _topButtonCount(context) : (widget.menu == null ? 1 : 2);
+        final available = MediaQuery.sizeOf(context).width - _barLeft - 8 - PinnedTitleBar.buttonSize * buttons;
         final t = _titleIn.value;
         final scrolled = _scrolled.value;
         final middle = scrolled < shrinksAt ? rest.middle - scrolled : start + (barMiddle - start) * t;

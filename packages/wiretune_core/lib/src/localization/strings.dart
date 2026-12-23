@@ -393,7 +393,6 @@ const Map<String, (String, String, String)> allStrings = {
   'TypeArtist': ('ELŐADÓ', 'ARTIST', 'KÜNSTLER'),
   'TypeAlbum': ('ALBUM', 'ALBUM', 'ALBUM'),
   'TypeTrack': ('SZÁM', 'TRACK', 'TITEL'),
-  'SubtitleArtist': ('Előadó', 'Artist', 'Künstler'),
 
   // ── Player ──────────────────────────────────────────────────────────────────────────────────────────
   'NothingPlaying': ('Nincs lejátszás', 'Nothing playing', 'Keine Wiedergabe'),

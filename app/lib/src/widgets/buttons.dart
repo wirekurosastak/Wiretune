@@ -389,7 +389,9 @@ class HeaderIconButton extends StatefulWidget {
   /// What it shows: Material's [icon], or a [glyph] of the app's own (drawn in the button's size and colour).
   final IconData? icon;
   final Widget? glyph;
-  final VoidCallback onPressed;
+
+  /// Null while it can do nothing (a list with no tracks in it): dimmed.
+  final VoidCallback? onPressed;
   final Color? color;
   final double? progress;
 
@@ -405,7 +407,9 @@ class _HeaderIconButtonState extends State<HeaderIconButton> {
     final colors = context.colors;
     // As tall as the play and shuffle pills beside it.
     final dimension = PhoneChrome.isPhone(context) ? PhoneChrome.controlHeight : 46.0;
-    final iconColor = widget.color ?? (_hover ? colors.textMain : colors.textMuted);
+    final iconColor = widget.onPressed == null
+        ? colors.palette.textDisabled
+        : widget.color ?? (_hover ? colors.textMain : colors.textMuted);
     final progress = widget.progress;
     final button = IconButton(
       tooltip: widget.tooltip,
@@ -432,7 +436,9 @@ class _HeaderIconButtonState extends State<HeaderIconButton> {
           widget.icon,
           size: 22,
           color: iconColor,
-          shadows: _hover ? [BoxShadow(color: iconColor.withValues(alpha: 0.7), blurRadius: 14)] : null,
+          shadows: _hover && widget.onPressed != null
+              ? [BoxShadow(color: iconColor.withValues(alpha: 0.7), blurRadius: 14)]
+              : null,
         ),
       },
     );

@@ -551,7 +551,9 @@ class ListMenu {
     builder: (context) => HeaderIconButton(
       tooltip: context.tr('AddToPlaylist'),
       icon: Icons.playlist_add_rounded,
-      onPressed: () => showAddToPlaylistDialog(context, tracks, label: label, suggestedName: name),
+      onPressed: tracks.isEmpty
+          ? null
+          : () => showAddToPlaylistDialog(context, tracks, label: label, suggestedName: name),
     ),
   );
 
@@ -560,8 +562,12 @@ class ListMenu {
   Widget addToQueueButton() => _queueButton(_ListAction.addToQueue, 'AddToQueue', icon: Icons.format_list_bulleted_add);
 
   Widget _queueButton(_ListAction action, String key, {IconData? icon, Widget? glyph}) => Builder(
-    builder: (context) =>
-        HeaderIconButton(tooltip: context.tr(key), icon: icon, glyph: glyph, onPressed: () => _run(context, action)),
+    builder: (context) => HeaderIconButton(
+      tooltip: context.tr(key),
+      icon: icon,
+      glyph: glyph,
+      onPressed: tracks.isEmpty ? null : () => _run(context, action),
+    ),
   );
 
   /// A phone tab's ⋮ in place of its download button, beside Play and Shuffle (the favourites'): Play next, Add to

@@ -20,7 +20,7 @@ class BestMatch {
     required this.item,
     required this.title,
     required this.subtitle,
-    required this.meta,
+    this.meta,
     required this.coverPath,
     required this.tracks,
     required this.play,
@@ -32,7 +32,9 @@ class BestMatch {
   final Object item;
   final String title;
   final String subtitle;
-  final String meta;
+
+  /// A line more under the [subtitle]; none for an artist, whose counts say it all.
+  final String? meta;
   final String? coverPath;
 
   /// What [play] plays: its button pauses and resumes them while they are the queue.
@@ -214,8 +216,7 @@ class SearchViewModel extends ChangeNotifier {
     kind: BestMatchKind.artist,
     item: artist,
     title: artist.name,
-    subtitle: Localizer.get('SubtitleArtist'),
-    meta:
+    subtitle:
         '${Localizer.format('AlbumCount', [artist.albumCount])} • ${Localizer.format('TrackCount', [artist.trackCount])}',
     coverPath: artist.picturePath,
     tracks: artist.tracks,

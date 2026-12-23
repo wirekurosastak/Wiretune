@@ -952,14 +952,14 @@ class _QueueTab extends StatelessWidget {
                 Expanded(
                   child: Text(
                     context.trf('TrackCount', [player.queueItems.length - player.upcomingQueueStart]),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: FontSizes.body, color: colors.textMuted),
                   ),
                 ),
-                // With a large font and long words the two buttons shrink to the row's width.
+                // With a large font and long words the two buttons shrink, and leave the number its room.
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: row.maxWidth),
+                  constraints: BoxConstraints(maxWidth: math.max(0, row.maxWidth - 80)),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(

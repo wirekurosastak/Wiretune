@@ -9,6 +9,7 @@ import 'package:wiretune_core/wiretune_core.dart';
 import '../app_scope.dart';
 import '../localization.dart';
 import '../theme/app_theme.dart';
+import '../view_models/player_view_model.dart';
 import 'dialogs.dart';
 import 'friends.dart';
 import 'page_parts.dart';
@@ -59,6 +60,11 @@ class DevicesButton extends StatelessWidget {
   /// player the other devices are reached otherwise, and a computer no player bar.
   final bool whileNothingLoaded;
 
+  /// Whether the button is there at all: signed in to a server, other devices are in reach.
+  static bool isShown(PlayerViewModel player, {required bool whileNothingLoaded}) =>
+      (player.canReachDevices || player.isRemote) &&
+      !(whileNothingLoaded && (player.currentTrack != null || player.queueItems.isNotEmpty));
+
   @override
   Widget build(BuildContext context) {
     final vm = context.vm;
@@ -68,10 +74,7 @@ class DevicesButton extends StatelessWidget {
       listenable: player,
       builder: (context, _) {
         final remote = player.isRemote;
-        if (!player.canReachDevices && !remote) return const SizedBox.shrink();
-        if (whileNothingLoaded && (player.currentTrack != null || player.queueItems.isNotEmpty)) {
-          return const SizedBox.shrink();
-        }
+        if (!isShown(player, whileNothingLoaded: whileNothingLoaded)) return const SizedBox.shrink();
         final here = deviceLabel(context, vm.deviceName, vm.capabilities.kind);
         Widget entry(IconData icon, String title, String subtitle) => Row(
           children: [

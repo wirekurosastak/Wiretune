@@ -417,19 +417,15 @@ class _ColumnHeaders extends StatelessWidget {
       final active = column != null && sortField == column;
       final content = column != null
           ? _HeaderCell(label: label, active: active, descending: descending, onTap: () => onSort(column))
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: FontSizes.tag,
-                    letterSpacing: 0.9,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textMuted,
-                  ),
+          // Over the numbers, which are centred.
+          : Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: FontSizes.tag,
+                  letterSpacing: 0.9,
+                  fontWeight: FontWeight.w700,
+                  color: colors.textMuted,
                 ),
               ),
             );
@@ -1218,7 +1214,12 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = active ? colors.accent : colors.textMain;
+    // Quieter than the rows it is over, until the mouse or the focus is on it.
+    Color color(bool lit) => active
+        ? colors.accent
+        : lit
+        ? colors.textMain
+        : colors.textMuted;
     return Pressable(
       onPressed: onTap,
       builder: (context, lit) => AnimatedScale(
@@ -1239,8 +1240,8 @@ class _HeaderCell extends StatelessWidget {
                     fontSize: FontSizes.tag,
                     letterSpacing: 0.9,
                     fontWeight: FontWeight.w700,
-                    color: color,
-                    shadows: lit ? [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 10)] : null,
+                    color: color(lit),
+                    shadows: lit ? [BoxShadow(color: color(lit).withValues(alpha: 0.7), blurRadius: 10)] : null,
                   ),
                 ),
               ),

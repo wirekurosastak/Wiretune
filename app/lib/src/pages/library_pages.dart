@@ -294,25 +294,46 @@ class DetailHeader extends StatelessWidget {
   }
 
   /// The title, marked for the bar over the page: one of a line the bar takes over and shrinks into its own, a longer
-  /// one (or a playlist's, which renames it) fades over to it.
-  Widget _pageTitle(BuildContext context, TextStyle style, {required int maxLines, TextAlign? textAlign}) {
+  /// one (or a playlist's, which renames it) fades over to it. One too long for [maxLines] is set in [longSize], on a
+  /// line more.
+  Widget _pageTitle(
+    BuildContext context,
+    TextStyle style, {
+    required int maxLines,
+    required double longSize,
+    TextAlign? textAlign,
+  }) {
     if (titleWidget case final widget?) return PinnedTitleBar.pageTitle(context, widget);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final (:text, style: fitted) = wrapByWords(context, title, style, constraints.maxWidth);
         // Measured in the font it is drawn in (the app's, which a Text takes from around it).
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(fitted)),
-          maxLines: 1,
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: constraints.maxWidth);
-        final oneLine = !painter.didExceedMaxLines;
-        painter.dispose();
+        bool fits(String text, TextStyle style, int lines) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+            maxLines: lines,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: constraints.maxWidth);
+          final fits = !painter.didExceedMaxLines;
+          painter.dispose();
+          return fits;
+        }
+
+        var lines = maxLines;
+        var (:text, style: fitted) = wrapByWords(context, title, style, constraints.maxWidth);
+        if (!fits(text, fitted, lines)) {
+          lines++;
+          (:text, style: fitted) = wrapByWords(
+            context,
+            title,
+            style.copyWith(fontSize: longSize),
+            constraints.maxWidth,
+          );
+        }
         return PinnedTitleBar.pageTitle(
           context,
-          Text(text, textAlign: textAlign, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: fitted),
-          shrinkStyle: oneLine ? fitted : null,
+          Text(text, textAlign: textAlign, maxLines: lines, overflow: TextOverflow.ellipsis, style: fitted),
+          shrinkStyle: fits(text, fitted, 1) ? fitted : null,
         );
       },
     );
@@ -367,7 +388,13 @@ class DetailHeader extends StatelessWidget {
         fontWeight: FontWeight.w800,
         color: colors.textMain,
       );
-      final narrowTitle = _pageTitle(context, titleStyle, maxLines: 3, textAlign: TextAlign.center);
+      final narrowTitle = _pageTitle(
+        context,
+        titleStyle,
+        maxLines: 3,
+        longSize: FontSizes.heading,
+        textAlign: TextAlign.center,
+      );
       final detailContent = details.isNotEmpty && secondaryDetails.isNotEmpty
           ? _DetailLines(
               first: buildRow(details),
@@ -431,7 +458,7 @@ class DetailHeader extends StatelessWidget {
       children: [
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: tags),
         const SizedBox(height: Gaps.medium),
-        _pageTitle(context, titleStyle(context), maxLines: 2),
+        _pageTitle(context, titleStyle(context), maxLines: 2, longSize: FontSizes.page),
         if (detailRow != null) ...[const SizedBox(height: Gaps.medium), detailRow],
         if (actions.isNotEmpty) ...[
           const SizedBox(height: Gaps.section),
@@ -650,7 +677,7 @@ class _SortButtonsState extends State<SortButtons> {
           message: context.tr(genres.isEmpty ? 'TipSortBy' : 'TipSortAndGenre'),
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               backgroundColor: colors.surface1,
               side: BorderSide(color: colors.glassBorder),
               shape: const StadiumBorder(),

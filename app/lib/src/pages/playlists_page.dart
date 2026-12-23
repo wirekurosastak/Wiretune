@@ -175,11 +175,14 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // On a phone, as much as the pencil takes at the other end: the name is centred, as the details are.
+                  if (DetailHeader.isNarrow(context)) const SizedBox(width: 30),
                   Flexible(
                     child: Text(
                       playlist.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: DetailHeader.isNarrow(context) ? TextAlign.center : null,
                       style: DetailHeader.isNarrow(context)
                           ? TextStyle(
                               fontSize: FontSizes.display,
@@ -190,7 +193,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
                           : DetailHeader.titleStyle(context),
                     ),
                   ),
-                  const SizedBox(width: Gaps.small),
+                  const SizedBox(width: 10),
                   Icon(Icons.edit_rounded, size: 20, color: colors.textMuted),
                 ],
               ),

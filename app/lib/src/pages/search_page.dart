@@ -414,13 +414,15 @@ class _BestMatchCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: FontSizes.body, fontWeight: FontWeight.w600, color: colors.textMuted),
             ),
-            const SizedBox(height: Gaps.tiny),
-            Text(
-              match.meta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: FontSizes.caption, color: colors.textMuted),
-            ),
+            if (match.meta case final meta?) ...[
+              const SizedBox(height: Gaps.tiny),
+              Text(
+                meta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: FontSizes.small, color: colors.textMuted),
+              ),
+            ],
             const SizedBox(height: Gaps.large),
             Row(
               children: [
