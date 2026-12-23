@@ -67,8 +67,10 @@ class TizenAudioDriver with AudioDriverEvents implements AudioDriver {
       if (generation != _generation) return;
       await _platform.setVolume(_playerId, _volume);
       if (startPosition > Duration.zero) await _platform.seek(_playerId, startPosition);
-      await _platform.resume(_playerId);
+      if (generation != _generation) return;
       _startPositionTimer();
+      // Paused while it loaded, it waits for [resume].
+      if (_state == PlaybackState.playing) await _platform.resume(_playerId);
     } catch (e) {
       if (generation != _generation) return;
       _setState(PlaybackState.error);
@@ -78,12 +80,18 @@ class TizenAudioDriver with AudioDriverEvents implements AudioDriver {
 
   void _startPositionTimer() {
     _positionTimer?.cancel();
+    final generation = _generation;
     _positionTimer = Timer.periodic(const Duration(milliseconds: 250), (_) async {
       if (_state != PlaybackState.playing) return;
-      final millis = await _platform.getCurrentPosition(_playerId);
-      if (millis == null) return;
-      _position = Duration(milliseconds: millis);
-      positionChanged.emit(_position);
+      try {
+        final millis = await _platform.getCurrentPosition(_playerId);
+        if (millis == null || generation != _generation) return; // the last track's, answered late
+        _position = Duration(milliseconds: millis);
+        positionChanged.emit(_position);
+      } catch (e) {
+        // Asked again in a moment; a player that failed says so itself.
+        WiretuneLog.debug('TizenDriver', 'No position: ${WiretuneLog.redact('$e')}');
+      }
     });
   }
 
