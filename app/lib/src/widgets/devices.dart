@@ -194,19 +194,7 @@ class DevicesButton extends StatelessWidget {
             onOpened: vm.searchStreamers, // found ones show the next time
             onSelected: choose,
             itemBuilder: (context) => [
-              PopupMenuItem<String>(
-                enabled: false,
-                height: 32,
-                child: Text(
-                  context.tr('DevicesTitle').toUpperCase(),
-                  style: TextStyle(
-                    fontSize: FontSizes.caption,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textMuted,
-                  ),
-                ),
-              ),
+              menuTitle(context, context.tr('DevicesTitle')),
               CheckedPopupMenuItem(
                 value: '',
                 checked: !remote,

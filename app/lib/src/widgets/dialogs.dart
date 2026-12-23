@@ -558,6 +558,48 @@ List<Widget> _choices<T extends Object>(
   ];
 }
 
+/// An entry of a menu: its [icon] (or [glyph] in its place) before its [text], both in [color] when it has one.
+PopupMenuItem<T> menuItem<T>(
+  BuildContext context,
+  T value,
+  IconData? icon,
+  String text, {
+  Color? color,
+  Color? iconColor,
+  Widget? glyph,
+  bool enabled = true,
+}) => PopupMenuItem(
+  value: value,
+  enabled: enabled,
+  child: Row(
+    children: [
+      IconTheme.merge(
+        data: IconThemeData(size: 20, color: iconColor ?? color ?? context.colors.textMuted),
+        child: glyph ?? Icon(icon),
+      ),
+      const SizedBox(width: Gaps.medium),
+      Flexible(
+        child: Text(text, style: TextStyle(color: color)),
+      ),
+    ],
+  ),
+);
+
+/// What a menu of choices is for, over them.
+PopupMenuItem<T> menuTitle<T>(BuildContext context, String text) => PopupMenuItem(
+  enabled: false,
+  height: 32,
+  child: Text(
+    text.toUpperCase(),
+    style: TextStyle(
+      fontSize: FontSizes.caption,
+      letterSpacing: 1.2,
+      fontWeight: FontWeight.w800,
+      color: context.colors.textMuted,
+    ),
+  ),
+);
+
 /// A ⋮ menu on a phone, as a sheet ([showPhoneSheet]): what it is for on top, [cover] ([round]: an artist's picture),
 /// [title] and [subtitle], then its [items]. Returns the chosen one's value.
 Future<T?> showMenuSheet<T>(

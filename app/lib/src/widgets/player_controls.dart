@@ -744,19 +744,7 @@ class SleepTimerButton extends StatelessWidget {
             icon: icon,
             onSelected: choose,
             itemBuilder: (context) => [
-              PopupMenuItem<int>(
-                enabled: false,
-                height: 32,
-                child: Text(
-                  (status ?? context.tr('SleepTimer')).toUpperCase(),
-                  style: TextStyle(
-                    fontSize: FontSizes.caption,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textMuted,
-                  ),
-                ),
-              ),
+              menuTitle(context, status ?? context.tr('SleepTimer')),
               for (final minutes in _minutes)
                 PopupMenuItem(value: minutes, child: Text(context.trf('SleepTimerMinutes', [minutes]))),
               // A track's end is this device's to see; another one is paused by time only.

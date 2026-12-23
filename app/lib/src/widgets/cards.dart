@@ -305,21 +305,14 @@ class ListMenu {
     final vm = context.vm;
     final colors = context.colors;
     PopupMenuItem<_ListAction> item(_ListAction action, IconData? icon, String text, {Color? color, Widget? glyph}) =>
-        PopupMenuItem(
-          value: action,
+        menuItem(
+          context,
+          action,
+          icon,
+          text,
+          color: color,
+          glyph: glyph,
           enabled: tracks.isNotEmpty || action == _ListAction.remove,
-          child: Row(
-            children: [
-              IconTheme.merge(
-                data: IconThemeData(size: 20, color: color ?? colors.textMuted),
-                child: glyph ?? Icon(icon),
-              ),
-              const SizedBox(width: Gaps.medium),
-              Flexible(
-                child: Text(text, style: TextStyle(color: color)),
-              ),
-            ],
-          ),
         );
     final downloaded = isDownloaded(vm);
     final entries = [
