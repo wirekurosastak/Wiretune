@@ -87,8 +87,38 @@ void main() {
     expect((attempts, refused.isConnected), (1, false));
   });
 
-  test('closed for good: replaced, too many devices or signed out, it stays away', () async {
-    for (final code in [RemoteRules.closeReplaced, RemoteRules.closeTooManyDevices, RemoteRules.closeSignedOut]) {
+  test('too many devices: it says so, and asks again until one of the others has gone', () async {
+    final saved = RemoteClient.firstRetry;
+    RemoteClient.firstRetry = const Duration(milliseconds: 20);
+    addTearDown(() => RemoteClient.firstRetry = saved);
+    var connections = 0;
+    late StreamController<Object?> incoming;
+    final client = RemoteClient(
+      session,
+      connector: (uri, token) async {
+        final full = ++connections < 3;
+        final messages = incoming = StreamController<Object?>();
+        // Taken in, or turned away as soon as it has said hello.
+        messages.add(full ? 'closing' : jsonEncode({'type': 'devices', 'devices': <Object?>[]}));
+        if (full) unawaited(messages.close());
+        return RemoteChannel(
+          messages: messages.stream,
+          send: (_) {},
+          close: () async => messages.close(),
+          closeCode: () => full ? RemoteRules.closeTooManyDevices : null,
+        );
+      },
+    );
+    addTearDown(client.dispose);
+    client.configure(id: 'desk', name: '', kind: DeviceKind.desktop, enabled: true);
+    await until(() => client.problem == RemoteProblem.tooManyDevices);
+    await until(() => connections == 3 && client.problem == null);
+    expect(client.isConnected, isTrue);
+    await incoming.close();
+  });
+
+  test('closed for good: replaced or signed out, it stays away', () async {
+    for (final code in [RemoteRules.closeReplaced, RemoteRules.closeSignedOut]) {
       var connections = 0;
       late StreamController<Object?> incoming;
       final client = RemoteClient(
@@ -111,11 +141,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
       expect((connections, client.isConnected), (1, false), reason: 'close code $code');
       // The settings say why it stopped.
-      expect(client.problem, switch (code) {
-        RemoteRules.closeReplaced => RemoteProblem.replaced,
-        RemoteRules.closeTooManyDevices => RemoteProblem.tooManyDevices,
-        _ => RemoteProblem.ended,
-      });
+      expect(client.problem, code == RemoteRules.closeReplaced ? RemoteProblem.replaced : RemoteProblem.ended);
       client.dispose();
     }
   });
