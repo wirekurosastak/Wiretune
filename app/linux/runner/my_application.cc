@@ -53,10 +53,12 @@ static void my_application_activate(GApplication* application) {
   }
 
   gtk_window_set_default_size(window, 1280, 820);
-  // The smallest window the layout is made for.
+  // The smallest window the layout is made for. UI automation goes below it, to look at the phone layout
+  // (docs/development.md).
+  const gboolean automation = g_strcmp0(g_getenv("WIRETUNE_UI_AUTOMATION"), "1") == 0;
   GdkGeometry hints = {};
-  hints.min_width = 720;
-  hints.min_height = 560;
+  hints.min_width = automation ? 320 : 720;
+  hints.min_height = automation ? 480 : 560;
   gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
 
   // The window icon: the logo from the bundled assets, next to the executable.

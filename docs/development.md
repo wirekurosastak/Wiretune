@@ -116,7 +116,7 @@ cd app && flutter build linux --debug
 WIRETUNE_UI_AUTOMATION=1 WIRETUNE_DATA_DIR=/tmp/wt-ui build/linux/x64/debug/bundle/wiretune
 curl http://127.0.0.1:5201/api/ui/state
 curl 'http://127.0.0.1:5201/api/ui/navigate?section=Albums'
-curl 'http://127.0.0.1:5201/api/ui/screenshot?name=albums'        # saved to the temp folder
+curl 'http://127.0.0.1:5201/api/ui/screenshot?name=albums'        # saved to the temp folder; &scale=2 for a sharper one
 curl 'http://127.0.0.1:5201/api/ui/resize?width=400&height=820'   # phone width
 curl 'http://127.0.0.1:5201/api/ui/scan-folder?path=/tmp/music'    # a local folder, read
 curl 'http://127.0.0.1:5201/api/ui/audio?device=alsa/hw:2,0&exclusive=1'  # the output; a wrong one lists them

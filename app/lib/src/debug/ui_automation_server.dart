@@ -78,7 +78,8 @@ class UiAutomationServer {
           var name = p.basename(query['name'] ?? 'wiretune_ui_screenshot.png');
           if (!name.toLowerCase().endsWith('.png')) name = '$name.png';
           final savePath = p.join(Directory.systemTemp.path, name);
-          await _screenshot(savePath);
+          // ?scale=2: twice as sharp, for a phone-size window.
+          await _screenshot(savePath, scale: (double.tryParse(query['scale'] ?? '') ?? 1).clamp(1, 4));
           return await _json(request, 200, {'success': true, 'path': savePath});
         case '/api/ui/resize':
           final width = double.tryParse(query['width'] ?? '');
@@ -133,6 +134,17 @@ class UiAutomationServer {
           if (track == null) return await _json(request, 404, {'error': 'Track not found'});
           _vm.player.playQueue([track], track);
           return await _json(request, 200, {'success': true, 'id': track.id, 'title': track.title});
+        case '/api/ui/play-album': // the whole album, so that the queue has something in it
+          final title = query['title']?.toLowerCase() ?? '';
+          final album = _vm.library.albums.where((a) => a.title.toLowerCase().contains(title)).firstOrNull;
+          if (title.isEmpty || album == null) return await _json(request, 404, {'error': 'Album not found'});
+          _vm.player.playQueue(album.tracks);
+          return await _json(request, 200, {'success': true, 'title': album.title, 'tracks': album.tracks.length});
+        case '/api/ui/now-playing': // ?tab=track|lyrics|queue opens the phone's full-screen player; none closes it
+          final tab = NowPlayingTab.values.asNameMap()[query['tab']];
+          _vm.isNowPlayingOpen = tab != null;
+          if (tab != null) _vm.nowPlayingTab = tab;
+          return await _json(request, 200, {'success': true, 'open': _vm.isNowPlayingOpen});
         case '/api/ui/connect':
           final url = query['url'];
           if (url == null || url.isEmpty) break;
@@ -316,12 +328,12 @@ class UiAutomationServer {
     };
   }
 
-  static Future<void> _screenshot(String savePath) async {
+  static Future<void> _screenshot(String savePath, {required double scale}) async {
     // Wait for the frame that shows the latest change.
     await WidgetsBinding.instance.endOfFrame;
     final boundary = screenshotKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) throw StateError('Nothing to capture yet.');
-    final image = await boundary.toImage(pixelRatio: 1);
+    final image = await boundary.toImage(pixelRatio: scale);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     await File(savePath).writeAsBytes(bytes!.buffer.asUint8List());
