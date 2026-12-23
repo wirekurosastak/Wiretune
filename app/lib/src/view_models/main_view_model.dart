@@ -1266,8 +1266,9 @@ class MainViewModel extends ChangeNotifier {
     _followLocalFolder();
     updates.start();
 
-    if (session.usesServer) await session.connect();
+    // Before connecting: signed in, the downloads start, and music streams.
     _mobileData = capabilities.mobileData?.listen(_followMobileData);
+    if (session.usesServer) await session.connect();
 
     // With nothing to play, or only a server that wants a sign-in, the sign-in screen comes first.
     isLoginViewActive = session.usesLocalFolder

@@ -11,7 +11,8 @@ import 'package:wiretune_core/wiretune_core.dart';
 
 import 'support.dart';
 
-/// A phone's streaming quality on mobile data: asked the first time, then switched with the network by itself.
+/// A phone on mobile data: the streaming quality there (asked the first time, then switched with the network by itself),
+/// and whether the downloads follow the server there.
 void main() {
   setUpAll(useTempDataDirectory);
   setUp(() {
@@ -118,4 +119,28 @@ void main() {
     expect(vm.mobileStreamingQuality, StreamingQuality.normal);
     expect(vm.audioEngine.streamingQuality, StreamingQuality.normal);
   });
+
+  test(
+    'a phone that starts on mobile data knows it before the server answers, so no download comes too soon',
+    () async {
+      final library = createLibrary();
+      final session = await signedInSession(library, tracks: [TestSupport.makeServerTrack('s1', 'Naima')]);
+      await session.login('owner', 'password', true); // stays signed in, as after an earlier run
+      final vm = MainViewModel(
+        TestSupport.createEngine(),
+        library,
+        session,
+        capabilities: DeviceCapabilities(kind: DeviceKind.phone, mobileData: Stream.value(true)),
+      );
+      addTearDown(vm.dispose);
+      final whenSignedIn = <bool>[];
+      session.stateChanged.listen((_) {
+        if (session.state == ServerConnectionState.connected) whenSignedIn.add(vm.downloadService.isOnMobileData);
+      });
+      await vm.start();
+      expect(whenSignedIn, isNotEmpty);
+      expect(whenSignedIn, everyElement(isTrue));
+      await pumpEventQueue(); // the settings ask the server for its folder and accounts
+    },
+  );
 }
