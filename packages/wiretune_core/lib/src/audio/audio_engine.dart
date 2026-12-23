@@ -564,6 +564,12 @@ class WiretuneAudioEngine {
     final track = _currentTrack;
     if (track != null && playing) {
       _playingAs = _converted(track);
+      // It may have played from the cache so far, which takes no token: bit-perfect plays the original, not a conversion.
+      if (_streamTokenProvider != null && fetches(track)) {
+        final request = _request;
+        await _refreshStreamToken();
+        if (request != _request || _disposed) return;
+      }
       final source = _resolveSource(track, _playingAs);
       if (source != null) {
         await _driver.play(source, track.format, currentPosition);

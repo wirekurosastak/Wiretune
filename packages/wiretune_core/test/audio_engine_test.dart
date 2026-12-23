@@ -370,6 +370,23 @@ void main() {
     expect(driver.nextSource, file.path);
   });
 
+  test('bit-perfect switched on while a cached conversion plays asks for the original with a token', () async {
+    final folder = Directory.systemTemp.createTempSync('wiretune_engine_cache_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final kept = TestSupport.makeServerTrack('s', 'Kept as Opus');
+    final file = File(p.join(folder.path, '${WiretuneAudioEngine.cacheKey(kept, StreamingQuality.dataSaver)}.opus'))
+      ..writeAsBytesSync([1, 2, 3]);
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)
+      ..setStreamCache(StreamCache(folder.path))
+      ..setStreamTokenProvider(() async => 'token');
+    await engine.setStreamingQuality(StreamingQuality.dataSaver);
+    await engine.playTrack(kept);
+    expect(driver.lastSource, file.path);
+    await engine.setBitPerfectMode(true);
+    expect(driver.lastSource, 'http://server/api/stream/s?token=token');
+  });
+
   test('a server track that plays to its end, alone or into the next, is handed to the cache to keep', () async {
     final driver = FakeAudioDriver();
     final engine = TestSupport.createEngine(driver);
