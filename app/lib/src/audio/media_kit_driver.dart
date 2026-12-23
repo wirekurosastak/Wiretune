@@ -64,7 +64,6 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
   bool get _analysing => enableSpectrum && (_shown || !spectrumOnlyWhenShown);
   final Float32List _window = Float32List(SpectrumAnalyzer.fftSize);
   Timer? _spectrumTimer;
-  Timer? _startCheck;
   Timer? _endCheck;
   Timer? _releaseTimer;
   final ExclusiveCardHolder _card = ExclusiveCardHolder();
@@ -332,8 +331,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     await _applyVolume();
 
     // A source that can't be opened leaves mpv idle, sometimes without an error.
-    _startCheck?.cancel();
-    _startCheck = Timer(const Duration(seconds: 3), () => unawaited(_failIfIdle(generation)));
+    unawaited(_failWhenIdle(generation));
 
     _source = audioSource;
     if (_analysing) {
@@ -369,7 +367,6 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     _generation++;
     _next = null;
     _arriving = null;
-    _startCheck?.cancel();
     _endCheck?.cancel();
     _releaseTimer?.cancel();
     _releaseTimer = null;
@@ -552,27 +549,20 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
       _fail(_lastError);
       return;
     }
-    unawaited(_checkAfterError(_generation));
+    unawaited(_failWhenIdle(_generation));
   }
 
-  /// The error was the end of the track started as [generation], or a glitch mpv goes on from. That shows a moment
-  /// later: half a second for a file, a few for a stream whose server is gone.
-  Future<void> _checkAfterError(int generation) async {
+  /// Fails the track started as [generation] if mpv gives it up in the next seconds: half a second for a file, a few for
+  /// a stream whose server is gone. mpv itself is asked, as media_kit goes on saying that it plays; a track that ended
+  /// stays open (`keep-open`).
+  Future<void> _failWhenIdle(int generation) async {
+    final native = _player.platform;
+    if (native is! NativePlayer) return;
     for (final wait in const [500, 1000, 2000, 4000]) {
       await Future<void>.delayed(Duration(milliseconds: wait));
       if (generation != _generation) return;
-      await _failIfIdle(generation);
+      if (await native.getProperty('idle-active') == 'yes' && generation == _generation) return _fail(_lastError);
     }
-  }
-
-  /// The track started as [generation] can't be played if mpv has nothing open any more. mpv itself is asked:
-  /// media_kit goes on saying that it plays, and a track that ended stays open (`keep-open`).
-  Future<void> _failIfIdle(int generation) async {
-    bool current() => generation == _generation && (_state == PlaybackState.playing || _state == PlaybackState.paused);
-    final native = _player.platform;
-    if (!current() || native is! NativePlayer) return;
-    final idle = await native.getProperty('idle-active');
-    if (current() && idle == 'yes') _fail(_lastError);
   }
 
   void _onLog(PlayerLog log) {
@@ -670,7 +660,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
 
   @override
   Future<void> dispose() async {
-    _startCheck?.cancel();
+    _generation++;
     _endCheck?.cancel();
     _releaseTimer?.cancel();
     _releaseTimer = null;
