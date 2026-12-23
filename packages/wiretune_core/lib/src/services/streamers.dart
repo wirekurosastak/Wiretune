@@ -290,15 +290,13 @@ class StreamerDevice implements LocalDevice {
           for (final id in command.trackIds)
             if (trackOf(id) != null) id,
         ];
-        final wanted = command.index >= 0 && command.index < command.trackIds.length
-            ? command.trackIds[command.index]
-            : null;
-        var start = wanted == null ? 0 : ids.indexOf(wanted);
-        final from = start >= 0 ? command.position : Duration.zero;
-        if (start < 0) {
-          final later = command.trackIds.skip(command.index + 1).where(ids.contains).firstOrNull;
-          start = later == null ? 0 : ids.indexOf(later);
-        }
+        final wanted = math.max(0, math.min(command.index, command.trackIds.length - 1));
+        // Its place among those it can fetch (by place: the same track may be queued more than once), which is the next
+        // one's when it can't fetch that one, or the first's when none follows.
+        final before = command.trackIds.take(wanted).where((id) => trackOf(id) != null).length;
+        final start = before < ids.length ? before : 0;
+        final found = command.index < 0 || (before < ids.length && ids[before] == command.trackIds[wanted]);
+        final from = found ? command.position : Duration.zero;
         _queue = ids;
         _unshuffled = null;
         if (_shuffle) _setShuffle(true, keep: start);
@@ -390,9 +388,14 @@ class StreamerDevice implements LocalDevice {
   void _startPolling() {
     _poll?.cancel();
     _poll = Timer.periodic(pollInterval, (_) {
-      if (!_disposed) _then(() => _look());
+      // One look at a time: a slow streamer's would pile up, and what the user asks for would wait behind them.
+      if (_disposed || _looking) return;
+      _looking = true;
+      _then(() => _look().whenComplete(() => _looking = false));
     });
   }
+
+  bool _looking = false;
 
   /// What it does now; a track that ended moves on to the next.
   Future<void> _look({bool withVolume = false}) async {
@@ -467,11 +470,17 @@ class StreamerDevice implements LocalDevice {
 
   void _move(int from, int to) {
     if (from < 0 || from >= _queue.length || to < 0 || to >= _queue.length || from == to) return;
-    final current = _index >= 0 ? _queue[_index] : null;
     final queue = [..._queue];
     queue.insert(to, queue.removeAt(from));
     _queue = queue;
-    if (current != null) _index = from == _index ? to : _queue.indexOf(current);
+    // By place: the same track may be queued more than once.
+    if (from == _index) {
+      _index = to;
+    } else if (from < _index && to >= _index) {
+      _index--;
+    } else if (from > _index && to <= _index) {
+      _index++;
+    }
   }
 
   void _remove(int index) {

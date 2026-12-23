@@ -21,6 +21,9 @@ class FakeRenderer {
   Duration position = Duration.zero;
   int volume = 30;
 
+  /// How long it takes to answer.
+  Duration delay = Duration.zero;
+
   int get ssdpPort => _ssdp.port;
   Uri get location => Uri.parse('http://127.0.0.1:${_http.port}/description.xml');
 
@@ -50,6 +53,7 @@ class FakeRenderer {
         final arguments = {
           for (final m in RegExp(r'<(\w+)>([^<]*)</\1>').allMatches(body)) m[1]!: UpnpClient.xmlUnescape(m[2]!),
         };
+        await Future<void>.delayed(renderer.delay);
         renderer.actions.add((action, arguments));
         request.response.write(renderer._answer(action, arguments));
       }
@@ -265,6 +269,30 @@ void main() {
       streamer.execute(const RemoteCommand(RemoteAction.clearQueue));
       await until(() => state().queue.isEmpty);
       expect((state().playing, fake.state), (false, 'STOPPED'));
+    });
+
+    test('a track queued twice is moved by its place, and what plays stays what plays', () async {
+      streamer.execute(const RemoteCommand(RemoteAction.playTracks, trackIds: ['a', 'b', 'a', 'c'], index: 2));
+      await until(() => state().playing);
+      expect(state().queueIndex, 2);
+      streamer.execute(const RemoteCommand(RemoteAction.moveTrack, index: 3, toIndex: 1));
+      expect(state().queue, ['a', 'c', 'b', 'a']);
+      expect(state().queueIndex, 3);
+      streamer.execute(const RemoteCommand(RemoteAction.moveTrack, index: 0, toIndex: 3));
+      expect(state().queue, ['c', 'b', 'a', 'a']);
+      expect(state().queueIndex, 2);
+    });
+
+    test('a slow streamer still does what it is asked at once, not after all the looks at it', () async {
+      streamer.execute(const RemoteCommand(RemoteAction.playTracks, trackIds: ['a'], index: 0));
+      await until(() => state().playing);
+      fake.delay = const Duration(milliseconds: 60); // a look, two questions, takes three polls' time
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final asked = Stopwatch()..start();
+      streamer.execute(const RemoteCommand(RemoteAction.pause));
+      await until(() => fake.state == 'PAUSED_PLAYBACK');
+      expect(asked.elapsedMilliseconds, lessThan(600));
+      fake.delay = Duration.zero;
     });
 
     test('a streamer that stops answering is gone', () async {
