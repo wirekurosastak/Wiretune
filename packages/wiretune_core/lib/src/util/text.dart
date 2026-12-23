@@ -110,7 +110,8 @@ String _collationKey(String text) {
   return _keyCache[text] = key.toString();
 }
 
-const int _keyCacheLimit = 50000;
+// Enough for the titles, albums and artists of 100,000 tracks: one that doesn't hold them all is of little use to a sort.
+const int _keyCacheLimit = 200000;
 final Map<String, String> _keyCache = {};
 
 const int _weightWhitespace = 0x10;
@@ -169,6 +170,7 @@ final RegExp _digit = RegExp(r'\p{N}', unicode: true);
 /// Compares like a culture-aware, case-insensitive comparer: by [_collationKey] first, then case-insensitively, then
 /// ordinally, so that the order is total and stable.
 int compareText(String a, String b) {
+  if (a == b) return 0; // most of a library's comparisons: the songs of one artist, of one album
   final primary = _collationKey(a).compareTo(_collationKey(b));
   if (primary != 0) return primary;
   final secondary = a.toLowerCase().compareTo(b.toLowerCase());

@@ -110,11 +110,13 @@ class LibraryService {
   }
 
   bool isTrackHidden(Track track) {
+    final albums = _hidden[HiddenKind.album]!;
     final artists = _hidden[HiddenKind.artist]!;
     return _hidden[HiddenKind.track]!.contains(track.id) ||
-        _hidden[HiddenKind.album]!.contains(track.albumId) ||
-        artists.contains(artistIdOf(track.primaryArtist)) ||
-        track.albumArtistNames.any((name) => artists.contains(artistIdOf(name)));
+        (albums.isNotEmpty && albums.contains(track.albumId)) ||
+        (artists.isNotEmpty &&
+            (artists.contains(artistIdOf(track.primaryArtist)) ||
+                track.albumArtistNames.any((name) => artists.contains(artistIdOf(name)))));
   }
 
   bool isTrackExplicitlyHidden(String trackId) => _hidden[HiddenKind.track]!.contains(trackId);
@@ -603,7 +605,7 @@ class LibraryService {
     _favorites.removeWhere((id, _) => !_rawTrackById.containsKey(id));
     _plays.removeWhere((id, _) => !_rawTrackById.containsKey(id));
     _repository.replaceAllTracks(tracks);
-    _repository.saveUserData(_rawTrackById.keys, _favorites, _plays);
+    _repository.replaceUserData(_favorites, _plays);
     _rebuildSnapshot();
     libraryChanged.emit(null);
   }

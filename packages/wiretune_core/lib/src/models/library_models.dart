@@ -17,7 +17,17 @@ String stableId(String key) => sha256.convert(utf8.encode(key)).toString().subst
 
 /// The ID of the artist called [name], ignoring case and surrounding space: the `{artistId}` of the API (an artist's
 /// picture, a hidden artist), the same on every device and on the server.
-String artistIdOf(String name) => stableId(name.trim().toLowerCase());
+String artistIdOf(String name) => _nameId(name.trim().toLowerCase());
+
+/// The [stableId] of an album's or an artist's name, worked out once: every build of the library asks for them for each
+/// of its tracks.
+String _nameId(String key) {
+  if (_nameIds.length >= _mostNameIds) _nameIds.clear();
+  return _nameIds[key] ??= stableId(key);
+}
+
+const int _mostNameIds = 50000;
+final Map<String, String> _nameIds = {};
 
 final Random _random = Random.secure();
 
@@ -211,7 +221,7 @@ class Track {
 
   /// Identifies the album the track is filed under (title and album artist, ignoring case). It is the same on every
   /// device and on the server, so it is also the key of `/api/cover/album/{id}`.
-  String get albumId => stableId('${album.toLowerCase()}\u001f${effectiveAlbumArtist.toLowerCase()}');
+  String get albumId => _nameId('${album.toLowerCase()}\u001f${effectiveAlbumArtist.toLowerCase()}');
 
   String get formattedDuration => formatClock(duration);
 
