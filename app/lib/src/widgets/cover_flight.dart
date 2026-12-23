@@ -218,7 +218,11 @@ class _CoverFlightSourceState extends State<CoverFlightSource> {
   @override
   void dispose() {
     if (!_measuredOnly) {
-      if (_returning != null) CoverFlight._land(widget.tag);
+      if (_returning != null) {
+        // Gone with its list in mid-flight. The other tiles hear of it after the frame: in it, the tree is locked.
+        final tag = widget.tag;
+        WidgetsBinding.instance.addPostFrameCallback((_) => CoverFlight._land(tag));
+      }
       CoverFlight._unregister(widget.tag, this);
     }
     super.dispose();

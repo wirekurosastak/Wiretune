@@ -4740,6 +4740,36 @@ void main() {
     }
   });
 
+  testWidgets('leaving the list while a cover still flies back to it is no error, and the cover shows again', (
+    tester,
+  ) async {
+    for (final size in const [Size(1400, 900), Size(400, 860)]) {
+      final vm = await pumpApp(tester, size);
+      vm.navigateTo(AppSection.albums);
+      await settle(tester);
+      await tester.tap(find.byWidgetPredicate((w) => w is CoverFlightSource && w.tag.startsWith('album:')).first);
+      await settle(tester);
+      expect(vm.albums.isAlbumDetailOpen, isTrue);
+
+      vm.tryNavigateBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60)); // on its way
+      vm.navigateTo(AppSection.tracks);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: '$size');
+      }
+
+      vm.navigateTo(AppSection.albums);
+      await settle(tester);
+      final hidden = find.descendant(
+        of: find.byType(CoverFlightSource),
+        matching: find.byWidgetPredicate((w) => w is Opacity && w.opacity == 0),
+      );
+      expect(hidden, findsNothing, reason: '$size: no tile left waiting for its cover');
+    }
+  });
+
   testWidgets("a cover is in flight from the frame its page opens or closes in, so nothing shows through first", (
     tester,
   ) async {
