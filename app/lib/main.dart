@@ -9,7 +9,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
@@ -109,12 +109,12 @@ Future<void> main() async {
     CoverArt.authToken = session.authToken;
   });
   CoverArt.localCopy = vm.downloadService.localCover;
-  void keepPictures() {
-    if (session.isLoggedIn && !vm.downloadService.isOnMobileData) unawaited(CoverArt.keep(vm.offlinePictures));
-  }
-
-  library.libraryChanged.listen((_) => keepPictures());
-  vm.audioEngine.trackChanged.listen((_) => keepPictures()); // the last one may be cached by now
+  // Of what plays offline, and of each track as it plays, which the cache keeps; until the phone leaves Wi-Fi.
+  void keepPictures(Iterable<Track> tracks) => unawaited(
+    CoverArt.keep(vm.picturesOf(tracks).takeWhile((_) => session.isLoggedIn && !vm.downloadService.isOnMobileData)),
+  );
+  library.libraryChanged.listen((_) => keepPictures(vm.offlineTracks));
+  vm.audioEngine.trackChanged.listen((track) => keepPictures([if (track != null && !track.isLocal) track]));
   unawaited(platform.excludeFromBackup(vm.downloadService.directory));
   unawaited(platform.excludeFromBackup(vm.downloadService.workDirectory));
 

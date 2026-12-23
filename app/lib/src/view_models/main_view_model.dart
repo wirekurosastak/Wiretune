@@ -781,14 +781,15 @@ class MainViewModel extends ChangeNotifier {
     library.showOnly(offline ? (t) => downloadService.hasCopy(t) || !audioEngine.fetches(t) : null);
   }
 
-  /// The pictures of what plays without the server (the downloaded copies and the cached tracks): kept on the device,
-  /// they show without it too.
-  Set<String> get offlinePictures => {
-    for (final track in library.tracks)
-      if (!track.isLocal && !audioEngine.fetches(track)) ...[
-        ?track.coverArtPath,
-        ?library.getArtistByName(track.effectiveAlbumArtist)?.picturePath,
-      ],
+  /// The server's tracks that play without it: the downloaded copies and the cached ones.
+  Iterable<Track> get offlineTracks => library.tracks.where((t) => !t.isLocal && !audioEngine.fetches(t));
+
+  /// The covers of [tracks] and the pictures of their artists: kept on the device, they show offline too.
+  Set<String> picturesOf(Iterable<Track> tracks) => {
+    for (final track in tracks) ...[
+      ?track.coverArtPath,
+      ?library.getArtistByName(track.effectiveAlbumArtist)?.picturePath,
+    ],
   };
 
   // ── Status lines ───────────────────────────────────────────────────────────────────────────────

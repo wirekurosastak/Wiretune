@@ -28,7 +28,7 @@ class WiretuneAudioEngine {
       _driver.positionChanged.listen(positionChanged.emit),
       _driver.spectrumDataAvailable.listen(spectrumDataAvailable.emit),
       _driver.trackEnded.listen((_) {
-        _finishCaching(_currentTrack);
+        unawaited(_finishCaching(_currentTrack));
         trackEnded.emit(null);
       }),
       _driver.advanced.listen((_) => _onAdvanced()),
@@ -118,7 +118,13 @@ class WiretuneAudioEngine {
   bool isConverted(Track track) => _converted(track) != null;
 
   /// Offline mode: a track plays from the [StreamCache] in whatever quality it was kept.
-  bool isOffline = false;
+  bool _isOffline = false;
+  set isOffline(bool value) {
+    if (value == _isOffline) return;
+    _isOffline = value;
+    _nextSource = null;
+    unawaited(_offerNext());
+  }
 
   /// Whether a track heard in a lower quality is cached as the file it is: everywhere but on mobile data.
   bool cachesOriginals = true;
@@ -257,7 +263,7 @@ class WiretuneAudioEngine {
     final asked = kbps > 0 && _serverConverts && (track.format.isLossless || track.format.bitrateKbps > kbps)
         ? _streamingQuality
         : null;
-    if (!isOffline) return asked;
+    if (!_isOffline) return asked;
     final conversions = StreamingQuality.values.where((quality) => quality.kbps > 0);
     return [asked, ...conversions].firstWhere((quality) => _isKept(track, quality), orElse: () => asked);
   }
@@ -363,20 +369,21 @@ class WiretuneAudioEngine {
 
   /// [track] played to its end: the cache fills in what jumps in it skipped, and keeps it; or the file itself, for one
   /// heard in a lower quality ([cachesOriginals]).
-  void _finishCaching(Track? track) {
+  Future<void> _finishCaching(Track? track) async {
     final cache = _streamCache;
-    if (track == null || cache == null || !streams(track)) return;
-    if (_playingAs != null && cachesOriginals) {
-      unawaited(cache.fetch(_resolveSource(track, null)!));
-    } else {
-      unawaited(cache.finish(cacheKey(track, _playingAs), _cacheExtension(track, _playingAs)));
+    if (track == null || cache == null || _isOffline || !streams(track)) return;
+    if (_playingAs == null || !cachesOriginals) {
+      return cache.finish(cacheKey(track, _playingAs), _cacheExtension(track, _playingAs));
     }
+    // It may have played from the cache, which takes no token.
+    if (_streamTokenProvider != null) await _refreshStreamToken();
+    await cache.fetch(_resolveSource(track, null)!);
   }
 
   void _onAdvanced() {
     final track = _nextTrack;
     if (track == null) return;
-    _finishCaching(_currentTrack);
+    unawaited(_finishCaching(_currentTrack));
     _request++;
     _currentTrack = track;
     _playingAs = _nextAs;

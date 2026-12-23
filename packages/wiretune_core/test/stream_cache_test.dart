@@ -276,6 +276,45 @@ void main() {
     expect(File(driver.lastSource!).readAsBytesSync(), track);
   });
 
+  test('the original is fetched with a valid token, and never in offline mode', () async {
+    final song = TestSupport.makeServerTrack('s2', 'Naima')
+      ..streamUrl = 'http://127.0.0.1:${server.port}/api/stream/s2'
+      ..fileSizeBytes = track.length;
+    // Heard on mobile data before: its conversion is cached, which plays without asking for a token.
+    File(
+      '${folder.path}/${WiretuneAudioEngine.cacheKey(song, StreamingQuality.normal)}.opus',
+    ).writeAsBytesSync([1, 2, 3]);
+    var tokens = 0;
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)
+      ..setStreamCache(cache)
+      ..setStreamTokenProvider(() async => 'token-${++tokens}');
+    await engine.setStreamingQuality(StreamingQuality.normal);
+
+    engine.isOffline = true;
+    await engine.playTrack(song);
+    driver.simulateTrackEnded();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect((served, tokens), (0, 0), reason: 'offline mode leaves the server alone');
+
+    engine.isOffline = false;
+    await engine.playTrack(song);
+    expect(tokens, 0);
+    driver.simulateTrackEnded();
+    await until(() => served > 0);
+    expect(tokens, 1);
+  });
+
+  test('a cached track whose file went is not taken for cached; a folder that cannot be read has none', () async {
+    final file = File('${folder.path}/gone.flac')..writeAsBytesSync([1]);
+    final other = StreamCache(folder.path);
+    expect(other.has('gone', 'flac'), isTrue);
+    file.deleteSync();
+    expect(other.has('gone', 'flac'), isFalse);
+    // A file in the folder's place can't be listed, as a folder of another user can't.
+    expect(StreamCache((File('${folder.path}/file')..createSync()).path).has('t1', 'flac'), isFalse);
+  });
+
   test('a server track streams through the cache under its file and its quality', () {
     final track = TestSupport.makeServerTrack('s1', 'Naima')
       ..fileSizeBytes = 1234

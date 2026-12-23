@@ -57,11 +57,18 @@ class StreamCache {
   static const int _mostPartials = 6;
 
   /// The kept tracks' files, by name; looked up in the folder once.
-  late final Set<String> _kept = {
-    if (Directory(directory).existsSync())
-      for (final entry in Directory(directory).listSync().whereType<File>())
-        if (!_isPart(entry.path)) p.basename(entry.path),
-  };
+  late final Set<String> _kept = _listKept();
+
+  Set<String> _listKept() {
+    try {
+      return {
+        for (final entry in Directory(directory).listSync().whereType<File>())
+          if (!_isPart(entry.path)) p.basename(entry.path),
+      };
+    } on FileSystemException {
+      return {}; // not there yet, or not readable, which [start] says
+    }
+  }
 
   /// Opens the relay, and clears what an earlier run left unfinished.
   Future<void> start() async {
@@ -171,7 +178,10 @@ class StreamCache {
   }
 
   /// Whether the server track [key] is kept.
-  bool has(String key, String extension) => _kept.contains(_fileName(key, extension));
+  bool has(String key, String extension) {
+    final name = _fileName(key, extension);
+    return _kept.contains(name) && File(p.join(directory, name)).existsSync();
+  }
 
   /// Letters, digits, `-` and `_` only, and the extension: a file name, and a path segment of the relay's address.
   static String _fileName(String key, String extension) {

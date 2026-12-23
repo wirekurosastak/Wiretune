@@ -341,7 +341,12 @@ void main() {
     await engine.playTrack(kept);
     expect(driver.lastSource, isNot(file.path));
 
+    // Given to the driver as the next one already: it is given again, as the file.
+    await engine.setNextTrack(kept);
+    expect(driver.nextSource, isNot(file.path));
     engine.isOffline = true;
+    await pumpEventQueue();
+    expect(driver.nextSource, file.path);
     expect(engine.fetches(kept), isFalse);
     await engine.playTrack(kept);
     expect(driver.lastSource, file.path);

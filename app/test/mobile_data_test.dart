@@ -247,7 +247,7 @@ void main() {
     await on(Network.wifi);
     expect(find.text('Never played'), findsOneWidget);
     expect(find.byIcon(Icons.cached_rounded), findsNothing);
-    expect(vm.offlinePictures, {library.getTrack('s1')!.coverArtPath});
+    expect(vm.picturesOf(vm.offlineTracks), {library.getTrack('s1')!.coverArtPath});
 
     // Leaving the house: a moment without either is no reason.
     await on(Network.none, wait: 20);
