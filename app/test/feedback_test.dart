@@ -1,6 +1,7 @@
 // Copyright (C) 2026 wirekurosastak. Licensed under the GNU AGPL v3 with the additional terms in NOTICE.md.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,7 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:wiretune/src/platform.dart';
 import 'package:wiretune/src/view_models/app_section.dart';
+import 'package:wiretune/src/view_models/main_view_model.dart';
 import 'package:wiretune/src/widgets/dialogs.dart';
 import 'package:wiretune/src/widgets/track_list.dart';
 import 'package:wiretune_core/wiretune_core.dart';
@@ -139,6 +141,43 @@ void main() {
     await vm.serverSettings.setOfflineMode(false);
     expect(vm.isServerOfflineBannerVisible, isTrue);
     expect(lib.tracks, hasLength(2));
+  });
+
+  test("a stream that can't be opened finds out that the server is gone, and a new network that it is back", () async {
+    final lib = createLibrary();
+    var gone = false;
+    final session = await signedInSession(
+      lib,
+      tracks: [serverTrack],
+      respond: (_) => gone ? throw const SocketException('Connection refused') : null,
+    );
+    final network = StreamController<bool>();
+    final driver = FakeAudioDriver();
+    final vm = MainViewModel(
+      TestSupport.createEngine(driver),
+      lib,
+      session,
+      capabilities: DeviceCapabilities(kind: DeviceKind.phone, mobileData: network.stream),
+    );
+    addTearDown(vm.dispose);
+    await session.login('owner', 'password', true); // stays signed in
+    await vm.start();
+    expect(vm.isServerOfflineBannerVisible, isFalse);
+
+    gone = true;
+    vm.player.playQueue(lib.tracks);
+    await pumpEventQueue();
+    driver.simulateFailure('Playback failed: Failed to open http://127.0.0.1:1/secret/s1.flac.');
+    await pumpEventQueue();
+    expect(vm.player.errorMessage, contains('server'));
+    expect(vm.isServerOfflineBannerVisible, isTrue, reason: 'with its way to reconnect');
+
+    // The phone comes onto the Wi-Fi the server is on: it isn't left waiting for the next retry.
+    gone = false;
+    network.add(false);
+    await until(() => session.isLoggedIn);
+    expect(vm.isServerOfflineBannerVisible, isFalse);
+    await pumpEventQueue();
   });
 
   testWidgets('offline mode is a switch in Settings, and a library it leaves empty says so', (tester) async {

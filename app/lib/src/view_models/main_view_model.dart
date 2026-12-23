@@ -151,6 +151,11 @@ class MainViewModel extends ChangeNotifier {
       audioEngine.exclusiveModeChanged.listen((_) => _updateStatusText()),
       audioEngine.stateChanged.listen((_) => _updateStatusText()),
       audioEngine.devicesChanged.listen((_) => _updateStatusText()),
+      // A stream that can't be opened: the session finds out whether the server is still there, and says so if not.
+      audioEngine.playbackFailed.listen((_) {
+        final track = audioEngine.currentTrack;
+        if (track != null && audioEngine.streams(track)) unawaited(session.refreshLibrary());
+      }),
       library.libraryChanged.listen((_) {
         _hidden = null; // the hidden items, and the tracks that name them, may have changed
         _followLocalFolder(); // a scan may have been of another folder
@@ -1005,6 +1010,8 @@ class MainViewModel extends ChangeNotifier {
   }
 
   void _followMobileData(bool mobile) {
+    // Another network, perhaps the one the server is on: asked at once, not at the next retry.
+    if (session.usesServer && session.state == ServerConnectionState.offline) unawaited(session.resume());
     _onMobileData = mobile;
     downloadService.isOnMobileData = mobile;
     if (mobile && !_mobileQualityChosen && session.usesServer && !session.isOfflineMode) asksMobileQuality = true;

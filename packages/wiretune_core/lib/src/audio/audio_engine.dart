@@ -31,7 +31,7 @@ class WiretuneAudioEngine {
         trackEnded.emit(null);
       }),
       _driver.advanced.listen((_) => _onAdvanced()),
-      _driver.playbackFailed.listen(playbackFailed.emit),
+      _driver.playbackFailed.listen((message) => playbackFailed.emit(_explain(message))),
     ]);
     _initialDeviceScan = refreshDevices();
   }
@@ -247,6 +247,17 @@ class WiretuneAudioEngine {
   /// Whether [track] plays over the network: a server track without a downloaded copy.
   bool streams(Track track) => !track.isLocal && _offlineCopy?.call(track) == null;
 
+  /// What the driver's [message] means to the user: a stream that couldn't be opened is the server's doing, and the
+  /// address in the message says nothing to them.
+  String _explain(String message) {
+    final track = _currentTrack;
+    if (track == null || !streams(track) || !_addressInMessage.hasMatch(message)) return message;
+    WiretuneLog.warn('AudioEngine', "The stream of '${track.title}' couldn't be opened.");
+    return Localizer.get('EngineStreamFailed');
+  }
+
+  static final RegExp _addressInMessage = RegExp('(https?|tcp)://');
+
   Future<void> refreshDevices() async {
     List<AudioOutputDevice> devices;
     try {
@@ -291,6 +302,7 @@ class WiretuneAudioEngine {
 
     final source = _resolveSource(track);
     if (source == null || source.isEmpty) {
+      await _driver.stop(); // not the last track on under this one's name
       playbackFailed.emit(Localizer.format('EngineNoSource', [track.title]));
       return;
     }

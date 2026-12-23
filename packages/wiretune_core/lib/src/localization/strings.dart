@@ -990,6 +990,11 @@ const Map<String, (String, String, String)> allStrings = {
     'The track “{0}” cannot be played: no source is available.',
     'Der Titel „{0}“ kann nicht abgespielt werden: keine Quelle verfügbar.',
   ),
+  'EngineStreamFailed': (
+    'A szerver nem érhető el, vagy nem tudja elküldeni ezt a számot.',
+    "The server can't be reached, or can't send this track.",
+    'Der Server ist nicht erreichbar oder kann diesen Titel nicht senden.',
+  ),
   'EngineNoExclusive': (
     'Egyik kimeneti eszköz sem támogatja a kizárólagos módot ezen a rendszeren.',
     'None of the output devices supports exclusive mode on this system.',

@@ -104,8 +104,9 @@ one file with `dart test test/remote_test.dart`, or filter by name with `--name 
 - Core tests use real SQLite and files encoded with `ffmpeg`.
 - App tests render every section in both layouts, both themes and several sizes.
 
-Tests that need `ffmpeg` or `dbus-daemon` are skipped when it's missing: watch the skip count. Nothing automated
-covers the real audio drivers, the media session, Android Auto, audio hardware or the native shells.
+Tests that need `ffmpeg`, `dbus-daemon` or `libmpv` are skipped when it's missing: watch the skip count. Of the real
+audio driver they cover only what needs no sound (a source that can't be opened). Nothing automated covers the media
+session, Android Auto, audio hardware or the native shells.
 
 ### UI automation
 

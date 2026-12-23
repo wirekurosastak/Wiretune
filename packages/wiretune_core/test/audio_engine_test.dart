@@ -472,6 +472,28 @@ void main() {
     await engine.playTrack(Track(title: 'Nowhere', filePath: ''));
     expect(driver.playCalls, 0);
     expect(failures.single, contains('Nowhere'));
+
+    // The one before it doesn't play on under its name.
+    await engine.playTrack(TestSupport.makeTrack('l', 'Local'));
+    await engine.playTrack(Track(title: 'Nowhere', filePath: ''));
+    expect(driver.state, PlaybackState.stopped);
+  });
+
+  test("a stream that can't be opened is the server's doing, told without its address; a file's error stays", () async {
+    Localizer.instance.setLanguage('en');
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver);
+    final failures = <String>[];
+    engine.playbackFailed.listen(failures.add);
+    await engine.playTrack(TestSupport.makeServerTrack('s', 'Naima'));
+    driver.simulateFailure('Playback failed: Failed to open http://127.0.0.1:35243/secret/s.flac.');
+    expect(failures.last, allOf(contains('server'), isNot(contains('127.0.0.1'))));
+
+    driver.simulateFailure('Playback failed: Failed to recognize file format.');
+    expect(failures.last, contains('file format'), reason: 'it came, and is broken');
+    await engine.playTrack(TestSupport.makeTrack('l', 'Local'));
+    driver.simulateFailure('Playback failed: Failed to open /music/l.flac.');
+    expect(failures.last, contains('/music/l.flac'));
   });
 
   test('switching to a device without bit-perfect support turns bit-perfect mode off', () async {
