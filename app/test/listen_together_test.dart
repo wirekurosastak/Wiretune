@@ -14,7 +14,7 @@ void main() {
   setUpAll(useTempDataDirectory);
   setUp(() => Localizer.instance.setLanguage('en'));
 
-  late FakeAudioDriver driver;
+  late _SeekingDriver driver;
   late List<Track> tracks;
   late FakeRemoteHub hub;
   late MainViewModel vm;
@@ -35,7 +35,7 @@ void main() {
       PlayerViewModel.hostBeatInterval = saved.$2;
       ListenTogether.clockAskInterval = saved.$3;
     });
-    driver = FakeAudioDriver();
+    driver = _SeekingDriver();
     tracks = [for (var i = 1; i <= 4; i++) TestSupport.makeTrack('t$i', 'Song $i', trackNumber: i, minutes: 3)];
     final library = createLibrary(tracks);
     library.initialize();
@@ -120,6 +120,21 @@ void main() {
     expect(player.isPlaying, isTrue, reason: "pausing is each player's own, and the queue isn't a member's to clear");
   });
 
+  test('a host that plays on after a pause tells where it is, not where it would be without the pause', () async {
+    vm.together.start(['user-2']);
+    group(host: 'phone-id');
+    player.playQueue(tracks.take(3), tracks[0]);
+    await pumpEventQueue();
+    driver.positionChanged.emit(const Duration(seconds: 10));
+    await player.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await player.play();
+    await pumpEventQueue();
+    final state = ListeningState.fromJson(hub.ofType('listenState').last['state'])!;
+    expect(state.playing, isTrue);
+    expect(state.position.inMilliseconds, inInclusiveRange(10000, 10200));
+  });
+
   test('a member plays what the host plays, where the host is, and asks the host for the rest', () async {
     player.playQueue([tracks[3]], tracks[3]);
     await pumpEventQueue();
@@ -194,6 +209,62 @@ void main() {
     expect(player.isFollowingHost, isFalse);
   });
 
+  /// A member that plays along with the host's second track.
+  Future<void> follow() async {
+    vm.together.join('g1');
+    group(host: 'desk', members: ['phone-id']);
+    await answerClock();
+    hostPlays(1, const Duration(seconds: 30));
+    await pumpEventQueue();
+    expect(player.isPlaying, isTrue);
+  }
+
+  test(
+    'a member plays on with the host also when the seek there takes longer than the time between two checks',
+    () async {
+      await follow();
+      hostPlays(1, const Duration(seconds: 40), playing: false);
+      await pumpEventQueue();
+      expect(player.isPlaying, isFalse);
+
+      driver.seekTime = const Duration(milliseconds: 120);
+      hostPlays(1, const Duration(seconds: 40));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(player.isPlaying, isTrue);
+    },
+  );
+
+  test('a member goes on with the host when a call that paused it is over', () async {
+    await follow();
+    await driver.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(player.isPlaying, isFalse);
+
+    await driver.resume(); // as the phone does after the call
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(player.isPlaying, isTrue);
+  });
+
+  test('one press plays on after a call paused a member', () async {
+    await follow();
+    await driver.pause();
+    await player.togglePlayPause();
+    await pumpEventQueue();
+    expect(player.isPlaying, isTrue);
+  });
+
+  test('a member that presses play while the host is paused plays on with the host', () async {
+    await follow();
+    hostPlays(1, const Duration(seconds: 40), playing: false);
+    await pumpEventQueue();
+    await player.togglePlayPause();
+    expect(player.isPlaying, isFalse, reason: 'the host is paused');
+
+    hostPlays(1, const Duration(seconds: 40));
+    await pumpEventQueue();
+    expect(player.isPlaying, isTrue);
+  });
+
   test('a member that was paused before it joined plays along at once', () async {
     // Its own music, paused: how a phone is when an invite comes.
     player.playQueue([tracks[3]], tracks[3]);
@@ -240,4 +311,15 @@ void main() {
     expect(vm.friends.unseenCount, 1, reason: 'the bell counts it');
     expect(notices, ['anna invites you to listen together']);
   });
+}
+
+/// A seek takes [seekTime], as it does in a real player.
+class _SeekingDriver extends FakeAudioDriver {
+  Duration seekTime = Duration.zero;
+
+  @override
+  Future<void> seek(Duration position) async {
+    await Future<void>.delayed(seekTime);
+    await super.seek(position);
+  }
 }

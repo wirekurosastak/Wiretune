@@ -36,7 +36,13 @@ class PlayerViewModel extends ChangeNotifier {
     _subscriptions.addAll([
       _engine.stateChanged.listen((state) {
         _state = state;
-        if (state == PlaybackState.playing) errorMessage = null;
+        if (state == PlaybackState.playing) {
+          errorMessage = null;
+          _pausedHere = _pausedForHost = false;
+          _localPositionAt = DateTime.now(); // counted on from here, without the pause
+        }
+        // Paused by something else than following (a call, headphones unplugged): it stays so until it plays again.
+        if (state == PlaybackState.paused && !_pausedForHost) _pausedHere = true;
         if (state != PlaybackState.playing) spectrum.value = Float32List(SpectrumAnalyzer.numBands);
         notifyListeners();
       }),
@@ -690,7 +696,7 @@ class PlayerViewModel extends ChangeNotifier {
   Future<void> togglePlayPause() => isRemote
       ? _sendRemote(const RemoteCommand(RemoteAction.toggle))
       : isFollowingHost
-      ? _setPausedHere(!_pausedHere)
+      ? _setPausedHere(_state == PlaybackState.playing)
       : _togglePlayPauseLocal();
 
   Future<void> play() => isRemote
@@ -1304,7 +1310,6 @@ class PlayerViewModel extends ChangeNotifier {
         // Joined: what played here gives way to the host's music, which comes with its first state. Joining is
         // playing along, so a pause from before doesn't hold.
         _pausedHere = false;
-        _pausedForHost = true;
         if (_hostState == null) _pauseForHost();
         _followTimer = Timer.periodic(followCheckInterval, (_) => _followHost());
       }
@@ -1313,8 +1318,6 @@ class PlayerViewModel extends ChangeNotifier {
       _followTimer = null;
       _hostState = null;
       _hostIndices = const [];
-      _pausedHere = false;
-      _pausedForHost = false;
     }
     if (together.isHost) {
       _groupSignature = null; // told again: someone may have joined
@@ -1408,10 +1411,8 @@ class PlayerViewModel extends ChangeNotifier {
   Future<void> _setPausedHere(bool paused) async {
     _pausedHere = paused;
     if (paused) {
-      _pausedForHost = false;
       await _pauseLocal();
     } else {
-      _pausedForHost = true; // to be played on, as following would
       _followHost(); // catches up with the host
     }
     notifyListeners();
@@ -1423,8 +1424,6 @@ class PlayerViewModel extends ChangeNotifier {
     final state = _hostState;
     final together = _together;
     if (state == null || together == null || !together.isMember) return;
-    // Paused by something else than following (a call, headphones unplugged): it stays so until play.
-    if (_state == PlaybackState.paused && !_pausedForHost) _pausedHere = true;
 
     final tracks = <Track>[];
     final hostIndices = <int>[];
@@ -1465,7 +1464,6 @@ class PlayerViewModel extends ChangeNotifier {
     if (playing && _queueIndex == current + 1 && tracks[current].duration - target < const Duration(seconds: 2)) return;
     if (_queueIndex != current || (playing && _state == PlaybackState.stopped)) {
       if (playing) {
-        _pausedForHost = false;
         _caughtUpAt = DateTime.now();
         _playAt(current, start: target + _seekLead);
       } else {
@@ -1491,7 +1489,6 @@ class PlayerViewModel extends ChangeNotifier {
       return;
     }
     if (_state == PlaybackState.paused) {
-      _pausedForHost = false;
       _caughtUpAt = DateTime.now();
       unawaited(
         _runSafe(() async {
