@@ -57,7 +57,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
   final SpectrumAnalyzer _analyzer = SpectrumAnalyzer();
   final PcmCache _pcm;
 
-  /// The current track's source, for the analyser to decode when a spectrum comes on screen.
+  /// The current track's source, once it is open: for the analyser to decode when a spectrum comes on screen.
   String? _source;
   bool _shown = false;
 
@@ -70,7 +70,8 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
   // One output change at a time, applied in the order asked: the device, the exclusive switch and the card claim of
   // one change are never mixed with those of another.
   final AsyncLock _output = AsyncLock();
-  // The next track's entry in mpv's playlist: added, replaced and the finished one taken out one at a time.
+  // Whatever changes mpv's playlist, one at a time: a track opened or stopped, the next one added or replaced, and the
+  // finished one taken out.
   final AsyncLock _queue = AsyncLock();
 
   /// The entry after the current one in mpv's playlist ([setNext]) and its source; mpv opens it ahead and moves on to it
@@ -321,6 +322,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     _releaseTimer = null;
     final generation = ++_generation;
     _lastError = null;
+    _source = null;
     _next = null;
     _arriving = null;
     _endCheck?.cancel();
@@ -328,19 +330,22 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     await _claimCard();
     if (generation != _generation) return;
     try {
-      await _player.open(Media(audioSource, start: startPosition > Duration.zero ? startPosition : null), play: true);
+      await _queue.synchronized(() async {
+        if (generation != _generation) return; // skipped past meanwhile
+        await _player.open(Media(audioSource, start: startPosition > Duration.zero ? startPosition : null), play: true);
+      });
     } catch (e) {
       // Do not stay in "playing" when the source could not even be opened.
       if (generation == _generation) _fail(WiretuneLog.redact('$e'));
       return;
     }
     if (generation != _generation) return;
+    _source = audioSource;
     await _applyVolume();
 
     // A source that can't be opened leaves mpv idle, sometimes without an error.
     unawaited(_failWhenIdle(generation));
 
-    _source = audioSource;
     if (_analysing) {
       unawaited(_pcm.loadTrack(audioSource));
       _startSpectrum();
@@ -380,7 +385,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     _setState(PlaybackState.stopped);
     _source = null;
     _pcm.cancelAndReset();
-    await _player.stop();
+    await _queue.synchronized(_player.stop);
     await _card.release();
   }
 
@@ -531,13 +536,14 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     final generation = _generation;
     _releaseTimer = Timer(const Duration(milliseconds: 1500), () async {
       if (generation != _generation || _state == PlaybackState.playing) return;
-      await _player.stop();
+      await _queue.synchronized(_player.stop);
       if (generation == _generation && _state != PlaybackState.playing) await _card.release();
     });
     trackEnded.emit(null);
   }
 
   void _onPosition(Duration position) {
+    if (_source == null) return; // the last track's: the one just started isn't open yet
     _sincePosition.reset();
     // The next entry's first position (the finished one's last ones are near its end).
     if (_arriving != null && position > Duration.zero && position < const Duration(seconds: 2)) _arrived();
@@ -556,7 +562,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
       _fail(_lastError);
       return;
     }
-    unawaited(_failWhenIdle(_generation));
+    if (_state != PlaybackState.error) unawaited(_failWhenIdle(_generation)); // said already otherwise
   }
 
   /// Fails the track started as [generation] if mpv gives it up in the next seconds: half a second for a file, a few for
@@ -584,7 +590,7 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
     // A track that could not play must not keep the device: mpv lets go of it, then the sound server gets the card.
     unawaited(() async {
       try {
-        await _player.stop();
+        await _queue.synchronized(_player.stop);
       } catch (_) {
         // Stopped by the failure already; the card is let go of either way.
       }

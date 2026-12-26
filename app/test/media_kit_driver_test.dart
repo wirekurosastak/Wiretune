@@ -53,4 +53,20 @@ void main() {
       expect(failures.single, startsWith('Playback failed: '), reason: source);
     }
   }, skip: noPlayer);
+  test('skipping quickly through tracks raises no error', () async {
+    final driver = MediaKitAudioDriver(allowDeviceSelection: false, enableSpectrum: false);
+    addTearDown(driver.dispose);
+    // As the engine does it for each track: it is started, then given the one after it.
+    Future<void> start(int track) async {
+      await driver.play('/nowhere/$track.flac', format, Duration.zero);
+      await driver.setNext('/nowhere/${track + 1}.flac');
+    }
+
+    final started = <Future<void>>[];
+    for (var track = 0; track < 40; track++) {
+      started.add(start(track));
+      await Future<void>.delayed(Duration(milliseconds: track % 8 * 4));
+    }
+    await Future.wait(started);
+  }, skip: noPlayer);
 }
