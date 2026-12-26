@@ -3,7 +3,7 @@ description: >-
   The Wiretune server: indexes one music folder and serves it to Wiretune players over HTTP, with accounts and
   per-account favourites, play counts and playlists.
 publish_to: none
-version: 1.6.2026+6
+version: 1.7.2026+7
 
 environment:
   sdk: ^3.10.0

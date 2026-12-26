@@ -5,7 +5,7 @@
 abstract final class WiretuneInfo {
   /// The version of every part of Wiretune. A pubspec.yaml writes it the way semantic versioning allows, `1.0.2026+1`:
   /// the version name and the build number.
-  static const String version = '1.6.2026.6';
+  static const String version = '1.7.2026.7';
 
   static const String copyright = 'Copyright (C) 2026 wirekurosastak';
 
