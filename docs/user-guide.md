@@ -105,8 +105,9 @@ unless *Sync on mobile data too* is on (it's off by default). What you choose yo
 go to the [downloads folder](#where-things-are) as `Album artist/Album/01 - Title.flac`. Signing out deletes them.
 
 *Settings → Account & connection → Offline mode* shows only downloads, cached tracks (marked with two arrows) and local
-music, with their pictures, and stops looking for the server. A phone with neither Wi-Fi nor mobile data turns it on by itself, and off again
-once it's connected. What you play while the server is out of reach is counted when it's back.
+music, with their pictures, and stops looking for the server. The queue skips what isn't on the device. A phone with
+neither Wi-Fi nor mobile data turns it on by itself, and off again once it's connected. What you play while the server is
+out of reach is counted when it's back.
 
 If the connection breaks in the middle of a track, the player waits up to a minute for the rest.
 

@@ -461,6 +461,47 @@ void main() {
       expect(driver.nextSource, isNull, reason: 'the sleep timer stops at the end of the track');
     });
 
+    test('in offline mode the queue goes on with what is on the device', () async {
+      final driver = FakeAudioDriver();
+      final library = createLibrary();
+      final tracks = [for (var i = 1; i <= 5; i++) TestSupport.makeServerTrack('s$i', 'Song $i')];
+      final engine = TestSupport.createEngine(driver)
+        ..setOfflineCopyProvider(
+          (track) => const {'s1', 's4'}.contains(track.id) ? '/downloads/${track.id}.flac' : null,
+        );
+      final player = PlayerViewModel(engine, library)..isAutoplayEnabled = false;
+      player.playQueue(tracks);
+      await pumpEventQueue();
+      expect(driver.nextSource, contains('s2'));
+
+      // The connection goes while the first one plays.
+      engine.isOffline = true;
+      library.showOnly((track) => !engine.fetches(track));
+      await pumpEventQueue();
+      expect(driver.nextSource, '/downloads/s4.flac');
+      expect(player.trackBeside(next: true), tracks[3], reason: 'what a swipe brings in');
+      driver.simulateGaplessEnd();
+      await pumpEventQueue();
+      expect((player.currentTrack, player.currentQueueIndex), (tracks[3], 3));
+      expect(driver.nextSource, isNull, reason: 'the last one is not on the device');
+
+      player.previousTrack();
+      expect(player.currentTrack, tracks[0]);
+      player.nextTrack();
+      expect(player.currentTrack, tracks[3]);
+      player.setRepeatMode(RepeatMode.all);
+      driver.simulateTrackEnded();
+      expect(player.currentTrack, tracks[0]);
+
+      // Connected again: every track plays.
+      engine.isOffline = false;
+      library.showOnly(null);
+      await pumpEventQueue();
+      expect(driver.nextSource, contains('s2'));
+      player.nextTrack();
+      expect(player.currentTrack, tracks[1]);
+    });
+
     test('with gapless playback off nothing is offered ahead and the next track opens after the end', () async {
       final (player, tracks, driver) = createQueue(count: 3, startAt: 0);
       await Future<void>.delayed(Duration.zero);

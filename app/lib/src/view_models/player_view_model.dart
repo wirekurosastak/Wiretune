@@ -41,7 +41,10 @@ class PlayerViewModel extends ChangeNotifier {
         notifyListeners();
       }),
       // The heart of the playing track follows the library's (a refresh brings another device's changes).
-      _library.libraryChanged.listen((_) => notifyListeners()),
+      _library.libraryChanged.listen((_) {
+        _offerNext(); // offline mode goes on with another
+        notifyListeners();
+      }),
       _library.favoriteChanged.listen((_) => notifyListeners()),
       _engine.playbackFailed.listen((message) {
         errorMessage = message;
@@ -216,6 +219,10 @@ class PlayerViewModel extends ChangeNotifier {
     final queue = queueItems;
     final index = queue.indexWhere((item) => item.isCurrent);
     if (index < 0) return null;
+    if (!isRemote) {
+      final at = _indexBeside(next: next);
+      return at < 0 || at == index ? null : _playbackQueue[at];
+    }
     final at = index + (next ? 1 : -1);
     if (at >= 0 && at < queue.length) return queue[at].track;
     return repeatMode == RepeatMode.all && queue.length > 1 ? queue[at % queue.length].track : null;
@@ -488,9 +495,20 @@ class PlayerViewModel extends ChangeNotifier {
   /// repeat all; none when gapless playback is off or the sleep timer waits for the end of the track.
   int _followingIndex() {
     if (!_isGaplessEnabled || _sleepAtTrackEnd || _queueIndex < 0 || _queueIndex >= _playbackQueue.length) return -1;
-    if (_repeat == RepeatMode.one) return _queueIndex;
-    if (_queueIndex + 1 < _playbackQueue.length) return _queueIndex + 1;
-    return _repeat == RepeatMode.all ? 0 : -1;
+    return _repeat == RepeatMode.one ? _queueIndex : _indexBeside(next: true);
+  }
+
+  /// The entry after the current one, or ([next] false) before it: in offline mode the nearest that is on the device,
+  /// so that the music doesn't stop at one that can't be fetched. Repeat all goes round the ends; -1 for none.
+  int _indexBeside({required bool next}) {
+    final count = _playbackQueue.length;
+    final from = next ? math.min(_queueIndex, count - 1) : _queueIndex;
+    for (var i = 1; i <= count; i++) {
+      final at = next ? from + i : from - i;
+      if ((at < 0 || at >= count) && _repeat != RepeatMode.all) return -1;
+      if (_engine.canPlay(_playbackQueue[at % count])) return at % count;
+    }
+    return -1;
   }
 
   void _offerNext() {
@@ -760,12 +778,8 @@ class PlayerViewModel extends ChangeNotifier {
 
   void _nextTrackLocal() {
     if (_playbackQueue.isEmpty) return;
-    if (_queueIndex + 1 < _playbackQueue.length) {
-      _playAt(_queueIndex + 1);
-    } else if (_repeat == RepeatMode.all) {
-      _playAt(0);
-    } else if (_autoplays && _autoplayAppended()) {
-      _playAt(_queueIndex + 1);
+    if (_indexBeside(next: true) >= 0 || (_autoplays && _autoplayAppended())) {
+      _playAt(_indexBeside(next: true));
     } else {
       _queueIndex = _playbackQueue.length; // past the end: nothing is current any more
       _updateQueueState();
@@ -782,9 +796,8 @@ class PlayerViewModel extends ChangeNotifier {
       _runSafe(() => _engine.seek(Duration.zero));
       return;
     }
-    var previous = _queueIndex - 1;
-    if (previous < 0) previous = _repeat == RepeatMode.all ? _playbackQueue.length - 1 : 0;
-    _playAt(math.min(previous, _playbackQueue.length - 1));
+    final previous = _indexBeside(next: false);
+    _playAt(previous < 0 ? _queueIndex : previous);
   }
 
   void _setShuffleLocal(bool value) {
@@ -1145,7 +1158,7 @@ class PlayerViewModel extends ChangeNotifier {
     if (_sleepAtTrackEnd) {
       // The sleep timer: the next entry waits, shown paused at its start, for play.
       _cancelSleep();
-      final next = _queueIndex + 1 < _playbackQueue.length ? _queueIndex + 1 : (_repeat == RepeatMode.all ? 0 : -1);
+      final next = _indexBeside(next: true);
       if (next >= 0 && _repeat != RepeatMode.one) {
         _queueIndex = next;
         _updateQueueState();
@@ -1159,11 +1172,9 @@ class PlayerViewModel extends ChangeNotifier {
     }
     if (_repeat == RepeatMode.one && _queueIndex >= 0 && _queueIndex < _playbackQueue.length) {
       _playAt(_queueIndex);
-    } else if (_queueIndex < _playbackQueue.length - 1 || _repeat == RepeatMode.all) {
-      _nextTrackLocal();
-    } else if (_autoplays && _autoplayAppended()) {
-      // The queue ran out: music like it goes on. With nothing like it, the last track stays, stopped.
-      _playAt(_queueIndex + 1);
+    } else if (_indexBeside(next: true) >= 0 || (_autoplays && _autoplayAppended())) {
+      // When the queue has run out, music like it goes on. With nothing like it, the last track stays, stopped.
+      _playAt(_indexBeside(next: true));
     }
   }
 

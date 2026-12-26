@@ -248,6 +248,9 @@ class WiretuneAudioEngine {
   /// Whether [track] comes over the network now: it [streams], and the [StreamCache] hasn't kept it yet.
   bool fetches(Track track) => streams(track) && !_isKept(track, _converted(track));
 
+  /// Whether [track] can play now: in offline mode only what is on the device does.
+  bool canPlay(Track track) => !_isOffline || !fetches(track);
+
   /// What the current track and the next one were asked for in; the quality chosen since holds from the one after.
   StreamingQuality? _playingAs, _nextAs;
 
