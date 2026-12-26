@@ -275,6 +275,13 @@ class MediaKitAudioDriver with AudioDriverEvents implements AudioDriver {
         // same (otherwise the output is set up again, with a short gap).
         await native.setProperty('prefetch-playlist', 'yes');
         await native.setProperty('gapless-audio', 'weak');
+        // A stream that breaks (a phone in a tunnel, the server starting again) is asked for again for a minute, not
+        // 11 seconds, before the track counts as over. And yt-dlp isn't asked about one that can't be opened.
+        await native.setProperty('stream-lavf-o', 'reconnect_delay_max=60');
+        // The server converts a track before it answers, which takes a slow one longer than media_kit's 5 seconds. A
+        // connection gone silent is noticed by the cache ([StreamCache.silence]).
+        await native.setProperty('network-timeout', '60');
+        await native.setProperty('ytdl', 'no');
         await native.setProperty('audio-samplerate', '0');
         await native.setProperty('audio-channels', bitPerfect ? 'auto' : 'auto-safe');
         await _applyVolume();

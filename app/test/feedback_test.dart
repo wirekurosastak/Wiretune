@@ -192,7 +192,16 @@ void main() {
     network.add(Network.wifi);
     await until(() => session.isLoggedIn);
     expect(vm.isServerOfflineBannerVisible, isFalse);
+
+    // The next one in the queue says the same, also after a track that played from its download.
+    gone = true;
+    vm.audioEngine.setOfflineCopyProvider((_) => '/downloads/s1.flac');
+    vm.player.playQueue(lib.tracks);
     await pumpEventQueue();
+    driver.simulateFailure('Playback failed: Failed to open http://127.0.0.1:1/secret/s2.flac.');
+    await pumpEventQueue();
+    expect(vm.player.errorMessage, contains('server'));
+    expect(vm.isServerOfflineBannerVisible, isTrue);
   });
 
   testWidgets('offline mode is a switch in Settings, and a library it leaves empty says so', (tester) async {

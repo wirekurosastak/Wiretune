@@ -23,46 +23,48 @@ void main() {
   /// While set, the server sends the first half of its next answer and the rest once this completes.
   Completer<void>? hold;
 
+  /// A server that sends the track, or the range asked for, as Wiretune's does.
+  Future<void> serve(HttpRequest request) async {
+    if (!request.uri.path.startsWith('/api/stream/')) {
+      request.response.statusCode = 404;
+      await request.response.close();
+      return;
+    }
+    final range = RegExp(r'^bytes=(\d+)-(\d*)$').firstMatch(request.headers.value('range') ?? '');
+    final start = range == null ? 0 : int.parse(range[1]!);
+    final end = range == null || range[2]!.isEmpty ? track.length - 1 : int.parse(range[2]!);
+    final response = request.response
+      ..headers.contentType = ContentType('audio', 'flac')
+      ..headers.set('accept-ranges', 'bytes')
+      ..contentLength = end - start + 1;
+    if (range != null) {
+      response
+        ..statusCode = 206
+        ..headers.set('content-range', 'bytes $start-$end/${track.length}');
+    }
+    served += end - start + 1;
+    final held = hold;
+    hold = null;
+    if (held == null) {
+      response.add(track.sublist(start, end + 1));
+    } else {
+      final middle = (start + end) ~/ 2;
+      response.add(track.sublist(start, middle));
+      await response.flush();
+      await held.future;
+      response.add(track.sublist(middle, end + 1));
+    }
+    await response.close();
+  }
+
   setUpAll(useTempDataDirectory);
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('wiretune_stream_cache_');
     served = 0;
     hold = null;
-    // A server that sends the track, or the range asked for, as Wiretune's does.
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((request) async {
-      if (!request.uri.path.startsWith('/api/stream/')) {
-        request.response.statusCode = 404;
-        await request.response.close();
-        return;
-      }
-      final range = RegExp(r'^bytes=(\d+)-(\d*)$').firstMatch(request.headers.value('range') ?? '');
-      final start = range == null ? 0 : int.parse(range[1]!);
-      final end = range == null || range[2]!.isEmpty ? track.length - 1 : int.parse(range[2]!);
-      final response = request.response
-        ..headers.contentType = ContentType('audio', 'flac')
-        ..headers.set('accept-ranges', 'bytes')
-        ..contentLength = end - start + 1;
-      if (range != null) {
-        response
-          ..statusCode = 206
-          ..headers.set('content-range', 'bytes $start-$end/${track.length}');
-      }
-      served += end - start + 1;
-      final held = hold;
-      hold = null;
-      if (held == null) {
-        response.add(track.sublist(start, end + 1));
-      } else {
-        final middle = (start + end) ~/ 2;
-        response.add(track.sublist(start, middle));
-        await response.flush();
-        await held.future;
-        response.add(track.sublist(middle, end + 1));
-      }
-      await response.close();
-    });
+    server.listen(serve);
     cache = StreamCache(folder.path);
     await cache.start();
   });
@@ -166,6 +168,33 @@ void main() {
     await cache.finish('t6', 'flac');
     await cache.finish('never-played', 'flac');
     expect(served, 0);
+  });
+
+  test('a server gone in the middle of a track is no answer, so that the player asks again', () async {
+    final playing = cache.sourceFor('t9', 'flac', upstream('t9'));
+    final next = cache.sourceFor('t10', 'flac', upstream('t10'));
+    await get(playing, 'bytes=0-999');
+    final port = server.port;
+    await server.close(force: true);
+    await expectLater(get(playing, 'bytes=1000-'), throwsA(isA<http.ClientException>()));
+    expect((await get(next)).statusCode, 502, reason: 'one not begun');
+
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+    server.listen(serve);
+    expect((await get(playing, 'bytes=1000-')).bodyBytes, track.sublist(1000));
+    expect(cache.has('t9', 'flac'), isTrue);
+  });
+
+  test('a server gone silent in the middle of a track counts as gone', () async {
+    final silence = StreamCache.silence;
+    addTearDown(() => StreamCache.silence = silence);
+    StreamCache.silence = const Duration(milliseconds: 100);
+    final release = hold = Completer<void>();
+    addTearDown(release.complete);
+    await expectLater(
+      get(cache.sourceFor('t11', 'flac', upstream('t11'))).timeout(const Duration(seconds: 3)),
+      throwsA(isA<http.ClientException>()),
+    );
   });
 
   test('a track only partly played is not kept, nor is a refusal', () async {
@@ -304,6 +333,37 @@ void main() {
     await until(() => served > 0);
     expect(tokens, 1);
   });
+
+  test(
+    'after a pause that outlasted the token, the rest of the track and the next one are asked for with another',
+    () async {
+      final asked = <String?>[];
+      final night = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => night.close(force: true));
+      night.listen((request) {
+        asked.add(request.uri.queryParameters['token']);
+        unawaited(serve(request));
+      });
+      Track at(String id) =>
+          TestSupport.makeServerTrack(id, id)..streamUrl = 'http://127.0.0.1:${night.port}/api/stream/$id';
+      var token = 'evening';
+      final driver = FakeAudioDriver();
+      final engine = TestSupport.createEngine(driver)
+        ..setStreamCache(cache)
+        ..setStreamTokenProvider(() async => token);
+      await engine.playTrack(at('now'));
+      await engine.setNextTrack(at('next'));
+      await get(driver.lastSource!, 'bytes=0-999');
+      await engine.pause();
+
+      token = 'morning';
+      await engine.resume();
+      await pumpEventQueue();
+      await get(driver.lastSource!, 'bytes=1000-');
+      await get(driver.nextSource!);
+      expect(asked, ['evening', 'morning', 'morning']);
+    },
+  );
 
   test('a cached track whose file went is not taken for cached; a folder that cannot be read has none', () async {
     final file = File('${folder.path}/gone.flac')..writeAsBytesSync([1]);

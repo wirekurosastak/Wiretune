@@ -278,14 +278,10 @@ class WiretuneAudioEngine {
   /// Whether [track] plays over the network: a server track without a downloaded copy.
   bool streams(Track track) => !track.isLocal && _offlineCopy?.call(track) == null;
 
-  /// What the driver's [message] means to the user: a stream that couldn't be opened is the server's doing, and the
-  /// address in the message says nothing to them.
-  String _explain(String message) {
-    final track = _currentTrack;
-    if (track == null || !streams(track) || !_addressInMessage.hasMatch(message)) return message;
-    WiretuneLog.warn('AudioEngine', "The stream of '${track.title}' couldn't be opened.");
-    return Localizer.get('EngineStreamFailed');
-  }
+  /// What the driver's [message] means to the user: one with an address is about a stream (the current track or the
+  /// next), which is the server's doing, and the address says nothing to them.
+  static String _explain(String message) =>
+      _addressInMessage.hasMatch(message) ? Localizer.get('EngineStreamFailed') : message;
 
   static final RegExp _addressInMessage = RegExp('(https?|tcp)://');
 
@@ -397,7 +393,21 @@ class WiretuneAudioEngine {
 
   Future<void> pause() => _driver.pause();
 
-  Future<void> resume() => _driver.resume();
+  Future<void> resume() {
+    unawaited(_renewStreams());
+    return _driver.resume();
+  }
+
+  /// A pause may outlast the token the tracks stream with (a night does): the rest of this one, and the next, are asked
+  /// for with a valid one from here on.
+  Future<void> _renewStreams() async {
+    final track = _currentTrack;
+    if (track != null && _streamTokenProvider != null && fetches(track)) {
+      await _refreshStreamToken();
+      if (identical(track, _currentTrack)) _resolveSource(track, _playingAs); // tells the relay
+    }
+    await _offerNext();
+  }
 
   Future<void> stop() {
     _request++;

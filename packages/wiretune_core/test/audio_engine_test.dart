@@ -353,6 +353,23 @@ void main() {
     expect(engine.fetches(TestSupport.makeServerTrack('other', 'Never played')), isTrue);
   });
 
+  test("a next track that can't be fetched is the server's doing, also after a downloaded one", () async {
+    Localizer.instance.setLanguage('en');
+    final driver = FakeAudioDriver();
+    final engine = TestSupport.createEngine(driver)
+      ..setOfflineCopyProvider((track) => track.id == 'here' ? '/downloads/here.flac' : null);
+    final failures = <String>[];
+    engine.playbackFailed.listen(failures.add);
+    await engine.playTrack(TestSupport.makeServerTrack('here', 'Downloaded'));
+    await engine.setNextTrack(TestSupport.makeServerTrack('away', 'Not downloaded'));
+    driver.playbackFailed.emit('Playback failed: Failed to open http://server/api/stream/away.');
+    driver.playbackFailed.emit('Playback failed: Failed to open /downloads/here.flac.');
+    expect(failures, [
+      "The server can't be reached, or can't send this track.",
+      'Playback failed: Failed to open /downloads/here.flac.',
+    ]);
+  });
+
   test('a track the cache has kept starts without asking the server for a token', () async {
     final folder = Directory.systemTemp.createTempSync('wiretune_engine_cache_');
     addTearDown(() => folder.deleteSync(recursive: true));

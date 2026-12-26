@@ -154,11 +154,8 @@ class MainViewModel extends ChangeNotifier {
       audioEngine.exclusiveModeChanged.listen((_) => notifyListeners()),
       audioEngine.stateChanged.listen((_) => notifyListeners()),
       audioEngine.devicesChanged.listen((_) => notifyListeners()),
-      // A stream that can't be opened: the session finds out whether the server is still there, and says so if not.
-      audioEngine.playbackFailed.listen((_) {
-        final track = audioEngine.currentTrack;
-        if (track != null && audioEngine.streams(track)) unawaited(session.refreshLibrary());
-      }),
+      // Perhaps the server's doing: the session finds out whether it is still there, and says so if not.
+      audioEngine.playbackFailed.listen((_) => unawaited(session.refreshLibrary())),
       library.libraryChanged.listen((_) {
         _hidden = null; // the hidden items, and the tracks that name them, may have changed
         _followLocalFolder(); // a scan may have been of another folder

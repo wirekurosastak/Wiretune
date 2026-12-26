@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:path/path.dart' as p;
 
 import 'app_paths.dart';
@@ -25,7 +26,7 @@ import 'wiretune_log.dart';
 class StreamCache {
   StreamCache(this.directory, {String? workDirectory, this.limitBytes = defaultLimitBytes, http.Client? client})
     : workDirectory = workDirectory ?? p.join(AppPaths.getDataDirectory(), 'StreamCache'),
-      _client = client ?? http.Client();
+      _client = client ?? IOClient(HttpClient()..connectionTimeout = silence);
 
   static const int defaultLimitBytes = 2 * 1024 * 1024 * 1024;
 
@@ -36,6 +37,10 @@ class StreamCache {
   final String workDirectory;
   final int limitBytes;
   final http.Client _client;
+
+  /// How long the server may send nothing in the middle of a track before the connection counts as gone: a phone that
+  /// changed networks isn't told that it is. Tests shorten it.
+  static Duration silence = const Duration(seconds: 5);
 
   HttpServer? _server;
 
@@ -213,8 +218,14 @@ class StreamCache {
     try {
       answer = await _client.send(forward);
     } catch (e) {
-      // The player reports it as the server being out of reach, as it would without the cache.
       WiretuneLog.warn('StreamCache', "The server can't be reached for a stream: ${e.runtimeType}");
+      if (_partials.containsKey(name)) {
+        // In the middle of a track (a phone in a tunnel) the connection just ends: the player then asks again for a
+        // while, where any answer would end the track there.
+        (await response.detachSocket(writeHeaders: false)).destroy();
+        return;
+      }
+      // The player reports it as the server being out of reach, as it would without the cache.
       response.statusCode = HttpStatus.badGateway;
       await response.close();
       return;
@@ -234,7 +245,7 @@ class StreamCache {
       final partial = span == null ? null : _partial(name, span.total);
       var offset = span?.start ?? 0;
       await response.addStream(
-        answer.stream.map((chunk) {
+        answer.stream.timeout(silence).map((chunk) {
           partial?.write(offset, chunk);
           offset += chunk.length;
           return chunk;
