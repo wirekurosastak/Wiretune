@@ -153,7 +153,9 @@ Routes: `app/lib/src/debug/ui_automation_server.dart`. No authentication: only o
   `ios/Runner/AppDelegate.swift` keeps downloads out of backups (`excludeFromBackup`), and `ios/Runner/PcmDecoder.swift`
   decodes for the spectrum. `macos/Runner/*.entitlements` leaves the app unsandboxed; its comment says why. Every
   platform's channel methods are listed on `AppPlatform._channel` (`app/lib/src/platform.dart`).
-- **Linux and Windows:** `main.dart` hides the system title bar; the header draws its own window buttons.
+- **Linux and Windows:** `main.dart` hides the system title bar; the header draws its own window buttons. On Wayland
+  `linux/runner/my_application.cc` tells Flutter when the window is minimized or on another desktop, which nobody else
+  does, so that it draws nothing then.
 - **Tizen:** `tizen/` is the .NET runner. Dart sees Tizen as Linux, so `App.cs` answers the `wiretune/platform` channel
   to report a TV. `tool/build.dart` builds Tizen against the TV's own SQLite and restores `app/pubspec.yaml` afterwards.
 

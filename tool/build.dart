@@ -209,7 +209,7 @@ Version: $name-$build
 Architecture: $arch
 Maintainer: $_maintainer
 Installed-Size: $installedKiB
-Depends: libc6 (>= ${await _glibcFloor()}), libglib2.0-0t64 (>= $glib) | libglib2.0-0 (>= $glib), libgtk-3-0t64 | libgtk-3-0, libmpv2, libegl1, libgles2, libstdc++6
+Depends: libc6 (>= ${await _glibcFloor()}), libglib2.0-0t64 (>= $glib) | libglib2.0-0 (>= $glib), libgtk-3-0t64 | libgtk-3-0, libwayland-client0, libmpv2, libegl1, libgles2, libstdc++6
 Recommends: ffmpeg
 Section: sound
 Priority: optional

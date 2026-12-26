@@ -102,7 +102,7 @@ Future<void> main() async {
     quit: ({relaunch}) async {
       await _shutDown(vm);
       if (relaunch != null) await Process.start(relaunch, const [], mode: ProcessStartMode.detached);
-      await windowManager.destroy();
+      await ServicesBinding.instance.exitApplication(AppExitType.required);
     },
   );
   // Cover requests to the server carry the sign-in token.
@@ -208,7 +208,7 @@ class _DesktopWindowListener with WindowListener {
   @override
   void onWindowClose() async {
     await _shutDown(_vm);
-    await windowManager.destroy();
+    await ServicesBinding.instance.exitApplication(AppExitType.required);
   }
 }
 

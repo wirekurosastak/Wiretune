@@ -4,19 +4,71 @@
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/gdkwayland.h>
+#include <wayland-client.h>
+#endif
 
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+#ifdef GDK_WINDOWING_WAYLAND
+  FlView* view;
+  wl_callback* frame;  // the frame the compositor has yet to say it shows
+#endif
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+#ifdef GDK_WINDOWING_WAYLAND
+// On Wayland nobody tells GTK or Flutter that the window is minimized or on another desktop, and Flutter would go on
+// drawing it, 60 times a second. What tells is that the compositor confirms a frame only when it shows it. So, while
+// another window is in use, it is asked to every second: without an answer by the next, the window is hidden, and
+// Flutter draws nothing until the answer comes.
+static void send_lifecycle_state(MyApplication* self, const gchar* state) {
+  g_autoptr(FlStringCodec) codec = fl_string_codec_new();
+  g_autoptr(FlValue) value = fl_value_new_string(state);
+  g_autoptr(GBytes) message = fl_message_codec_encode_message(FL_MESSAGE_CODEC(codec), value, nullptr);
+  fl_binary_messenger_send_on_channel(fl_engine_get_binary_messenger(fl_view_get_engine(self->view)),
+                                      "flutter/lifecycle", message, nullptr, nullptr, nullptr);
+}
+
+static void frame_shown_cb(void* data, wl_callback* frame, uint32_t time) {
+  MyApplication* self = MY_APPLICATION(data);
+  g_clear_pointer(&self->frame, wl_callback_destroy);
+  GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(self->view));
+  send_lifecycle_state(self, gtk_window_is_active(GTK_WINDOW(window)) ? "AppLifecycleState.resumed"
+                                                                      : "AppLifecycleState.inactive");
+}
+
+static const wl_callback_listener frame_listener = {frame_shown_cb};
+
+static gboolean check_shown_cb(gpointer data) {
+  MyApplication* self = MY_APPLICATION(data);
+  GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(self->view));
+  if (gtk_window_is_active(GTK_WINDOW(window))) return G_SOURCE_CONTINUE;
+  if (self->frame != nullptr) {
+    send_lifecycle_state(self, "AppLifecycleState.hidden");
+  } else {
+    self->frame = wl_surface_frame(gdk_wayland_window_get_wl_surface(gtk_widget_get_window(window)));
+    wl_callback_add_listener(self->frame, &frame_listener, self);
+    gtk_widget_queue_draw(GTK_WIDGET(self->view));  // the question goes with a frame
+  }
+  return G_SOURCE_CONTINUE;
+}
+#endif
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+#ifdef GDK_WINDOWING_WAYLAND
+  if (GDK_IS_WAYLAND_DISPLAY(gtk_widget_get_display(GTK_WIDGET(view)))) {
+    self->view = view;
+    g_timeout_add_seconds(1, check_shown_cb, self);
+  }
+#endif
 }
 
 // Implements GApplication::activate.
