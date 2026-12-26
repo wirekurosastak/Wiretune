@@ -265,6 +265,15 @@ void main() {
     expect(player.isPlaying, isTrue);
   });
 
+  test('a member whose track could not play tries it again on play', () async {
+    await follow();
+    driver.simulateFailure('no connection');
+    await player.play();
+    await pumpEventQueue();
+    expect(player.isPlaying, isTrue);
+    expect(player.currentTrack, same(tracks[1]));
+  });
+
   test('a member that was paused before it joined plays along at once', () async {
     // Its own music, paused: how a phone is when an invite comes.
     player.playQueue([tracks[3]], tracks[3]);

@@ -1414,6 +1414,7 @@ class PlayerViewModel extends ChangeNotifier {
     if (paused) {
       await _pauseLocal();
     } else {
+      if (_state == PlaybackState.error) _queueIndex = -1; // could not play: opened again
       _followHost(); // catches up with the host
     }
     notifyListeners();
