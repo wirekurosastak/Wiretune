@@ -324,6 +324,21 @@ void main() {
       },
     );
 
+    test('autoplay turned on after the queue ran out starts with the first track it adds', () {
+      final library = createLibrary([
+        TestSupport.makeTrack('a1', 'Blue', artist: 'Miles Davis', album: 'Kind of Blue'),
+        TestSupport.makeTrack('b1', 'Steps', artist: 'Miles Davis', album: 'Milestones'),
+        TestSupport.makeTrack('b2', 'Sid', artist: 'Miles Davis', album: 'Milestones', trackNumber: 2),
+      ]);
+      library.initialize();
+      final player = PlayerViewModel(TestSupport.createEngine(FakeAudioDriver()), library)..isAutoplayEnabled = false;
+      player.playQueue([library.tracks.firstWhere((track) => track.id == 'a1')]);
+      player.nextTrack(); // past the end
+      player.isAutoplayEnabled = true;
+      player.nextTrack();
+      expect((player.queueTracks.length, player.currentQueueIndex), (3, 1));
+    });
+
     test(
       "a track Autoplay chose and the listener skipped steers it away from that artist, until they choose again",
       () async {

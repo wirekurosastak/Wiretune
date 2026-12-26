@@ -1188,6 +1188,7 @@ class PlayerViewModel extends ChangeNotifier {
   bool _autoplayAppended() {
     final tracks = autoplayTracks(_playbackQueue);
     if (tracks.isEmpty) return false;
+    _queueIndex = math.min(_queueIndex, _playbackQueue.length - 1); // past the end: the first one added is next
     _playbackQueue.addAll(tracks);
     _originalQueue.addAll(tracks);
     _autoplayed.addAll([for (final track in tracks) track.id]);
