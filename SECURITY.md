@@ -74,7 +74,7 @@ labels, credits, related artists and styles in the server's database.
   - A player that lets others play on it (*Settings → Remote control*; on by default, off on phones): the other
     accounts' players on the same network see it and what it plays, and can play on it and control it. The server
     tells the network by the address a player connects from: its own side (LAN, Tailscale) is one network, each public
-    address another.
+    address another. A TV also tells them its address on its own network.
 
   Blocking an account stops its recommendations and invitations reaching you, and ends the Blend, the shared
   playlists and the shared players between the two of you.

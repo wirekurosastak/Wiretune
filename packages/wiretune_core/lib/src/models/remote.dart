@@ -4,6 +4,8 @@
 // The messages of remote control (`GET /api/remote`, see docs/api.md#remote-control): the players of one account tell
 // each other what they play, and send each other commands, through the server.
 
+import 'dart:io';
+
 import '../util/text.dart';
 import 'library_models.dart';
 import 'protocol.dart';
@@ -69,17 +71,27 @@ abstract final class RemoteRules {
     final text = withoutControlCharacters(value).trim();
     return text.length <= maxDeviceNameLength ? text : text.substring(0, maxDeviceNameLength).trim();
   }
+
+  /// The IP addresses in [value], a device's on its own network: at most 8.
+  static List<String> cleanAddresses(Object? value) => [
+    if (value is List)
+      for (final address in value.take(8))
+        if (address is String && InternetAddress.tryParse(address) != null) address,
+  ];
 }
 
 /// Another player of the signed-in account, as the server reports it.
 class RemoteDevice {
-  RemoteDevice(this.id, this.name, this.kind, {this.account});
+  RemoteDevice(this.id, this.name, this.kind, {this.account, this.addresses = const []});
 
   final String id;
 
-  /// The name its user gave it; may be empty.
-  final String name;
+  /// The name its user gave it, or a TV's own player goes by; may be empty.
+  String name;
   final DeviceKind kind;
+
+  /// Its addresses on its own network: a TV tells them, and a streamer is found at one.
+  final List<String> addresses;
 
   /// Whose it is, when it is another account's (one that lets others play on it, [DeviceSharing]); null for this
   /// account's own.

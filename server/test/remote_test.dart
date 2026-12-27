@@ -29,6 +29,27 @@ void main() {
   });
   tearDown(() async => server.close());
 
+  test("a TV's addresses reach the others, and nothing that isn't one", () async {
+    final phone = await Peer.connect(server, adminToken, 'phone-1');
+    final tv = await Peer.connect(server, adminToken, 'tv-1');
+    Map<Object?, Object?>? listed() =>
+        (phone.ofType('devices').lastOrNull?['devices'] as List?)?.cast<Map<Object?, Object?>>().firstOrNull;
+    await until(() => listed() != null);
+    expect(listed(), isNot(contains('addresses')));
+
+    tv.send({
+      'type': 'hello',
+      'device': {
+        'id': 'tv-1',
+        'name': '',
+        'kind': 'tv',
+        'addresses': ['192.168.1.48', 'evil.example', 7],
+      },
+    });
+    await until(() => listed()?['kind'] == 'tv');
+    expect(listed()?['addresses'], ['192.168.1.48']);
+  });
+
   test('the players of one account see each other, their states and their commands; nobody else does', () async {
     final desktop = await Peer.connect(server, adminToken, 'desktop-1', name: 'Living room');
     final phone = await Peer.connect(server, adminToken, 'phone-1', name: 'Pocket');

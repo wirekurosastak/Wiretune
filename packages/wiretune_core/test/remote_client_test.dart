@@ -55,6 +55,70 @@ void main() {
     expect(hub.connections, 1);
   });
 
+  test('a TV tells its addresses, read again at each connection; the others tell none', () async {
+    for (final kind in [DeviceKind.tv, DeviceKind.phone]) {
+      final hub = FakeRemoteHub();
+      var address = '192.168.1.48';
+      final client = RemoteClient(session, connector: hub.connect, ownAddresses: () async => [address]);
+      addTearDown(client.dispose);
+      Object? told() => (hub.ofType('hello').last['device'] as Map)['addresses'];
+      client.configure(id: 'one', name: '', kind: kind, enabled: true);
+      await until(() => client.isConnected);
+      expect(told(), kind == DeviceKind.tv ? ['192.168.1.48'] : null);
+
+      address = '192.168.1.50';
+      await hub.drop();
+      await until(() => hub.ofType('hello').length == 2);
+      expect(told(), kind == DeviceKind.tv ? ['192.168.1.50'] : null);
+    }
+  });
+
+  test("a TV's own player gives way to Wiretune while it is open there, and names it", () async {
+    final hub = FakeRemoteHub();
+    final client = RemoteClient(session, connector: hub.connect);
+    addTearDown(client.dispose);
+    client.configure(id: 'phone', name: '', kind: DeviceKind.phone, enabled: true);
+    await until(() => client.isConnected);
+    Future<void> online(List<Map<String, Object?>> devices) {
+      hub.deliver({'type': 'devices', 'devices': devices});
+      return pumpEventQueue();
+    }
+
+    List<(String, String)> listed() => [for (final d in client.devices) (d.id, d.name)];
+    const qled = {
+      'id': 'tv-1',
+      'name': '',
+      'kind': 'tv',
+      'addresses': ['192.168.1.48'],
+    };
+    const named = {
+      'id': 'tv-2',
+      'name': 'Bedroom',
+      'kind': 'tv',
+      'addresses': ['10.0.0.2', '192.168.1.106'],
+    };
+
+    await online([qled]);
+    expect(listed(), [('tv-1', '')]);
+    client
+      ..addLocal(_Streamer('upnp:1', '55" QLED', '192.168.1.48'))
+      ..addLocal(_Streamer('upnp:2', 'Samsung 8 Series', '192.168.1.106'));
+    expect(listed(), [('tv-1', '55" QLED'), ('upnp:2', 'Samsung 8 Series')]);
+
+    await online([qled, named]);
+    expect(listed(), [('tv-1', '55" QLED'), ('tv-2', 'Bedroom')]);
+
+    // Closed on the TVs: their own players are all there is.
+    await online([]);
+    expect(listed(), [('upnp:1', '55" QLED'), ('upnp:2', 'Samsung 8 Series')]);
+
+    // A TV that doesn't tell its addresses (an older Wiretune) hides nothing.
+    await online([
+      {'id': 'tv-1', 'name': '', 'kind': 'tv'},
+    ]);
+    expect(listed(), hasLength(3));
+  });
+
   test('a dropped connection comes back and tells its state again; a refusal is not retried', () async {
     final hub = FakeRemoteHub();
     final client = RemoteClient(session, connector: hub.connect);
@@ -248,4 +312,18 @@ void main() {
     expect(RemoteRules.cleanName('x' * 100), hasLength(RemoteRules.maxDeviceNameLength));
     expect(RemoteRules.cleanName(' Desk\ttop\u0085 '), 'Desktop', reason: 'every control character goes, C1 too');
   });
+}
+
+class _Streamer implements LocalDevice {
+  _Streamer(String id, String name, String address)
+    : device = RemoteDevice(id, name, DeviceKind.streamer, addresses: [address]);
+
+  @override
+  final RemoteDevice device;
+
+  @override
+  void execute(RemoteCommand command) {}
+
+  @override
+  void dispose() {}
 }

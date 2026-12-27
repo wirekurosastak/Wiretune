@@ -143,6 +143,9 @@ The cast button also lists **streamers** on your network (UPnP/DLNA renderers: h
 They play server music in its original quality, straight from the server, with a short gap between tracks. The
 streamer must reach the server at the address you signed in with, so not `localhost`. Not on iPhone.
 
+A TV's built-in player is a streamer too, and many can't play FLAC. Open Wiretune on the TV: the list then has Wiretune
+there in place of the built-in player.
+
 ## Updates
 
 When a new version is out, a banner says so. **Update** downloads and installs it; × hides the banner until the next

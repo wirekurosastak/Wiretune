@@ -195,6 +195,7 @@ void main() {
 
     test('plays the queue a track at a time, moves on when one ends, and counts each once 30 seconds played', () async {
       expect((state().volume, state().track), (30.0, null), reason: 'its volume, nothing of ours playing');
+      expect(streamer.device.addresses, ['127.0.0.1'], reason: 'where it was found');
       streamer.execute(
         const RemoteCommand(
           RemoteAction.playTracks,

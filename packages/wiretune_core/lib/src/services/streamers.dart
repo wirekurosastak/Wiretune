@@ -144,9 +144,10 @@ class StreamerDevice implements LocalDevice {
   final void Function() gone;
 
   @override
-  late final RemoteDevice device = RemoteDevice(renderer.id, renderer.name, DeviceKind.streamer)
-    ..playback = const RemotePlayback()
-    ..playbackReceivedAt = DateTime.now();
+  late final RemoteDevice device =
+      RemoteDevice(renderer.id, renderer.name, DeviceKind.streamer, addresses: [renderer.avTransport.controlUrl.host])
+        ..playback = const RemotePlayback()
+        ..playbackReceivedAt = DateTime.now();
 
   /// Looks this often while it has music.
   static Duration pollInterval = const Duration(seconds: 1);

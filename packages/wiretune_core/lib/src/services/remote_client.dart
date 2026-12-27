@@ -67,7 +67,9 @@ abstract interface class LocalDevice {
 /// plays here, learns what plays there, and carries commands both ways. It is connected while it is enabled and the
 /// session is signed in, and reconnects, waiting longer each time, when the connection drops.
 class RemoteClient {
-  RemoteClient(this._session, {RemoteConnector? connector}) : _connector = connector ?? _connectWebSocket {
+  RemoteClient(this._session, {RemoteConnector? connector, Future<List<String>> Function()? ownAddresses})
+    : _connector = connector ?? _connectWebSocket,
+      _ownAddresses = ownAddresses ?? _networkAddresses {
     _unsubscribe = _session.stateChanged.listen((_) => _update());
   }
 
@@ -92,11 +94,13 @@ class RemoteClient {
   /// The ID of the account signed in; null while signed out.
   String? get accountId => _session.currentUser?.id;
   final RemoteConnector _connector;
+  final Future<List<String>> Function() _ownAddresses;
   late final void Function() _unsubscribe;
 
   String _deviceId = '';
   String _deviceName = '';
   DeviceKind _deviceKind = DeviceKind.desktop;
+  List<String> _addresses = const [];
   bool _enabled = false;
 
   RemoteChannel? _channel;
@@ -152,8 +156,22 @@ class RemoteClient {
   DeviceSharing get sharing => _sharing;
   DeviceSharing _sharing = DeviceSharing.off;
 
-  /// The other players of the account that are online.
-  List<RemoteDevice> get devices => List.unmodifiable([..._devices.values, for (final l in _local.values) l.device]);
+  /// The other players of the account that are online, and the streamers. A TV's own player is a streamer too, which
+  /// often can't play FLAC: it is left out while Wiretune is open on that TV.
+  List<RemoteDevice> get devices => List.unmodifiable([
+    ..._devices.values,
+    for (final l in _local.values)
+      if (!_devices.values.any((d) => _sameDevice(d, l.device))) l.device,
+  ]);
+
+  static bool _sameDevice(RemoteDevice a, RemoteDevice b) => a.addresses.any(b.addresses.contains);
+
+  /// A TV without a name goes by its own player's, which tells two of them apart.
+  void _nameTvs() {
+    for (final device in _devices.values.where((d) => d.name.isEmpty)) {
+      device.name = _local.values.where((l) => _sameDevice(device, l.device)).firstOrNull?.device.name ?? '';
+    }
+  }
 
   RemoteDevice? device(String id) => _devices[id] ?? _local[id]?.device;
 
@@ -163,6 +181,7 @@ class RemoteClient {
   /// Lists [device] among [devices] until [removeLocal]; commands for it go to it ([send]).
   void addLocal(LocalDevice device) {
     _local[device.device.id] = device;
+    _nameTvs();
     devicesChanged.emit(null);
   }
 
@@ -254,6 +273,8 @@ class RemoteClient {
 
   Future<void> _connect(String url, String token) async {
     _connecting = true;
+    // Read at each connection: a TV that changes networks connects again.
+    if (_deviceKind == DeviceKind.tv) _addresses = await _ownAddresses();
     RemoteChannel channel;
     try {
       channel = await _connector(_remoteUri(url), token);
@@ -378,11 +399,31 @@ class RemoteClient {
     return RemoteChannel(messages: socket, send: socket.add, close: socket.close, closeCode: () => socket.closeCode);
   }
 
+  /// This device's addresses on its network; none when they can't be read.
+  static Future<List<String>> _networkAddresses() async {
+    try {
+      final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+      return [
+        for (final interface in interfaces)
+          for (final address in interface.addresses) address.address,
+      ];
+    } catch (e) {
+      WiretuneLog.warn('RemoteClient', "This device's network addresses can't be read: $e");
+      return const [];
+    }
+  }
+
   // ── Messages ───────────────────────────────────────────────────────────────────────────────────
 
   void _sendHello() => _send({
     'type': 'hello',
-    'device': {'id': _deviceId, 'name': _deviceName, 'kind': _deviceKind.name, 'sharing': _sharing.name},
+    'device': {
+      'id': _deviceId,
+      'name': _deviceName,
+      'kind': _deviceKind.name,
+      'sharing': _sharing.name,
+      if (_addresses.isNotEmpty) 'addresses': _addresses,
+    },
   });
 
   void _sendState(RemotePlayback playback) {
@@ -450,6 +491,7 @@ class RemoteClient {
         RemoteRules.cleanName(entry['name']),
         DeviceKind.parse(entry['kind']),
         account: account is Map ? AccountInfo.fromJson(account) : null,
+        addresses: RemoteRules.cleanAddresses(entry['addresses']),
       );
       final known = _devices[id];
       if (known != null) {
@@ -462,6 +504,7 @@ class RemoteClient {
     _devices
       ..clear()
       ..addAll(online);
+    _nameTvs();
     devicesChanged.emit(null);
   }
 

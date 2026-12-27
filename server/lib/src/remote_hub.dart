@@ -257,6 +257,7 @@ class RemoteHub {
     peer
       ..name = RemoteRules.cleanName(device['name'])
       ..kind = DeviceKind.parse(device['kind'])
+      ..addresses = RemoteRules.cleanAddresses(device['addresses'])
       ..sharing = DeviceSharing.parse(device['sharing']);
     WiretuneLog.debug('Remote', "Device '${peer.name}' (${peer.kind.name}) is online for account ${peer.userId}.");
 
@@ -370,6 +371,7 @@ class RemoteHub {
               'id': other.id,
               'name': other.name,
               'kind': other.kind.name,
+              if (other.addresses.isNotEmpty) 'addresses': other.addresses,
               if (other.userId != peer.userId) 'account': {'id': other.userId, 'username': other.username},
             },
     ],
@@ -563,6 +565,9 @@ class _Peer {
   String? id;
   String name = '';
   DeviceKind kind = DeviceKind.desktop;
+
+  /// A TV's, on its own network.
+  List<String> addresses = const [];
 
   /// Whether the other accounts may play on it, as its hello said.
   DeviceSharing sharing = DeviceSharing.off;
